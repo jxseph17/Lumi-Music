@@ -259,6 +259,8 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                         when (track?.source?.name) {
                             "LOCAL" -> if (track.isDownloaded) "En el dispositivo" else "Archivo local"
                             "JAMENDO" -> "Jamendo · licencia libre"
+                            "DEEZER" -> "Deezer · preview 30s"
+                            "SPOTIFY" -> "Spotify · preview 30s"
                             else -> "Audius · catálogo abierto"
                         },
                         style = MaterialTheme.typography.bodySmall,

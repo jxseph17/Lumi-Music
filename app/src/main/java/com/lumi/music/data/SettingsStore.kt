@@ -38,6 +38,8 @@ data class LumiSettings(
     val balance: Float = 0f,
     val sleepTimerMinutes: Int = 0,
     val jamendoClientId: String = "",
+    val spotifyClientId: String = "",
+    val spotifyClientSecret: String = "",
     val autoDownloadFavorites: Boolean = false,
     val replayGainTarget: Int = 0
 ) {
@@ -69,6 +71,8 @@ class SettingsStore(private val context: Context) {
         val balance = floatPreferencesKey("balance")
         val sleepTimer = intPreferencesKey("sleep_timer")
         val jamendo = stringPreferencesKey("jamendo_client_id")
+        val spotifyId = stringPreferencesKey("spotify_client_id")
+        val spotifySecret = stringPreferencesKey("spotify_client_secret")
         val autoDownloadFav = booleanPreferencesKey("auto_download_favorites")
         val replayGain = intPreferencesKey("replay_gain")
     }
@@ -96,6 +100,8 @@ class SettingsStore(private val context: Context) {
             balance = p[Keys.balance] ?: 0f,
             sleepTimerMinutes = p[Keys.sleepTimer] ?: 0,
             jamendoClientId = p[Keys.jamendo] ?: "",
+            spotifyClientId = p[Keys.spotifyId] ?: "",
+            spotifyClientSecret = p[Keys.spotifySecret] ?: "",
             autoDownloadFavorites = p[Keys.autoDownloadFav] ?: false,
             replayGainTarget = p[Keys.replayGain] ?: 0
         )
@@ -124,6 +130,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setBalance(value: Float) = edit { it[Keys.balance] = value }
     suspend fun setSleepTimer(minutes: Int) = edit { it[Keys.sleepTimer] = minutes }
     suspend fun setJamendoClientId(value: String) = edit { it[Keys.jamendo] = value }
+    suspend fun setSpotifyClientId(value: String) = edit { it[Keys.spotifyId] = value }
+    suspend fun setSpotifyClientSecret(value: String) = edit { it[Keys.spotifySecret] = value }
     suspend fun setAutoDownloadFavorites(value: Boolean) = edit { it[Keys.autoDownloadFav] = value }
     suspend fun setReplayGainTarget(value: Int) = edit { it[Keys.replayGain] = value }
 

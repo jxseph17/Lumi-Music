@@ -95,6 +95,89 @@ data class LrcLibLyrics(
 )
 
 @Serializable
+data class DeezerTrackDto(
+    val id: Long = 0,
+    val title: String = "",
+    val duration: Int = 0,
+    val preview: String? = null,
+    val link: String? = null,
+    val artist: DeezerArtistDto? = null,
+    val album: DeezerAlbumDto? = null,
+    @SerialName("album_cover") val albumCover: String? = null
+)
+
+@Serializable
+data class DeezerArtistDto(
+    val id: Long = 0,
+    val name: String = "",
+    val picture: String? = null,
+    @SerialName("picture_medium") val pictureMedium: String? = null,
+    @SerialName("picture_big") val pictureBig: String? = null
+)
+
+@Serializable
+data class DeezerAlbumDto(
+    val id: Long = 0,
+    val title: String = "",
+    val cover: String? = null,
+    @SerialName("cover_medium") val coverMedium: String? = null,
+    @SerialName("cover_big") val coverBig: String? = null
+)
+
+@Serializable
+data class DeezerSearchResponse(
+    val data: List<DeezerTrackDto> = emptyList(),
+    val total: Int = 0,
+    val next: String? = null
+)
+
+@Serializable
+data class SpotifyTokenResponse(
+    @SerialName("access_token") val accessToken: String = "",
+    @SerialName("token_type") val tokenType: String = "",
+    @SerialName("expires_in") val expiresIn: Int = 0
+)
+
+@Serializable
+data class SpotifySearchResponse(
+    val tracks: SpotifyTracksPage? = null
+)
+
+@Serializable
+data class SpotifyTracksPage(
+    val items: List<SpotifyTrackDto> = emptyList(),
+    val total: Int = 0,
+    val limit: Int = 0,
+    val offset: Int = 0
+)
+
+@Serializable
+data class SpotifyTrackDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("duration_ms") val durationMs: Int = 0,
+    @SerialName("preview_url") val previewUrl: String? = null,
+    val artists: List<SpotifyArtistDto> = emptyList(),
+    val album: SpotifyAlbumDto? = null,
+    @SerialName("external_urls") val externalUrls: SpotifyExternalUrls? = null
+)
+
+@Serializable
+data class SpotifyArtistDto(val id: String = "", val name: String = "")
+
+@Serializable
+data class SpotifyAlbumDto(
+    val name: String = "",
+    val images: List<SpotifyImageDto> = emptyList()
+)
+
+@Serializable
+data class SpotifyImageDto(val url: String = "", val height: Int? = null, val width: Int? = null)
+
+@Serializable
+data class SpotifyExternalUrls(val spotify: String? = null)
+
+@Serializable
 data class LrcLibSearchResult(
     @SerialName("trackName") val trackName: String? = null,
     @SerialName("artistName") val artistName: String? = null,

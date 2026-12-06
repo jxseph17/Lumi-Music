@@ -106,7 +106,7 @@ class HomeViewModel(private val repository: com.lumi.music.data.MusicRepository)
             error = null
             val result = runCatching {
                 coroutineScope {
-                    val trend = async(Dispatchers.IO) { repository.catalog.trending(limit = 30) }
+                    val trend = async(Dispatchers.IO) { (repository.catalog.trending(limit = 20) + repository.catalog.deezerTrending()).distinctBy { it.id } }
                     val lists = async(Dispatchers.IO) { repository.catalog.trendingPlaylists() }
                     val chill = async(Dispatchers.IO) { repository.catalog.moodTracks("chill") }
                     val party = async(Dispatchers.IO) { repository.catalog.moodTracks("party") }
@@ -443,7 +443,7 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         item {
             Text(
-                "Catálogo con licencia abierta de Audius. Añade tu clave gratuita de Jamendo en Ajustes para más música.",
+                "Catálogo: Audius + Deezer (previews comerciales). Añade claves de Jamendo/Spotify en Ajustes para más música.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(20.dp)

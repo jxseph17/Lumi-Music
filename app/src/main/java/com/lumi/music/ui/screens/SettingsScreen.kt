@@ -75,6 +75,8 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
     var cacheSize by remember { mutableStateOf(dirSize(context.cacheDir)) }
     var qualityMenu by remember { mutableStateOf(false) }
     var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
+    var spotifyId by remember { mutableStateOf(settings.spotifyClientId) }
+    var spotifySecret by remember { mutableStateOf(settings.spotifyClientSecret) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -411,6 +413,50 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                         runCatching { context.startActivity(intent) }
                     }) { Text("Abrir portal") }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Deezer (activo): previews de 30 s de música comercial con licencia. Sin clave.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Spotify (opcional): crea una app gratuita en developer.spotify.com y pega client_id + client_secret para previews de 30 s de música comercial.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = spotifyId,
+                    onValueChange = { spotifyId = it },
+                    label = { Text("Spotify client_id") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = spotifySecret,
+                    onValueChange = { spotifySecret = it },
+                    label = { Text("Spotify client_secret") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row {
+                    TextButton(onClick = {
+                        scope.launch {
+                            container.settingsStore.setSpotifyClientId(spotifyId.trim())
+                            container.settingsStore.setSpotifyClientSecret(spotifySecret.trim())
+                            Toast.makeText(context, "Claves guardadas", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Guardar") }
+                    TextButton(onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://developer.spotify.com/dashboard")
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Abrir portal") }
+                }
             }
         }
 
@@ -418,7 +464,7 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
             SettingsSection("Acerca de") {
                 Text("Lumi Music 1.0.0", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Reproductor Android con Media3/ExoPlayer, Room, DataStore, WorkManager y MediaSession.\nCatálogo: Audius + Jamendo opcional. Letras: LRCLIB.",
+                    "Reproductor Android con Media3/ExoPlayer, Room, DataStore, WorkManager y MediaSession.\nCatálogo: Audius + Deezer (previews) + Jamendo/Spotify opcionales. Letras: LRCLIB.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

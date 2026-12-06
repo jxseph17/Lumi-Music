@@ -167,8 +167,10 @@ class SearchViewModel(private val repository: com.lumi.music.data.MusicRepositor
         val data = withContext(Dispatchers.IO) {
             val remote = repository.catalog.searchTracks(value)
             val jamendo = if (repository.catalog.jamendoEnabled()) repository.catalog.jamendoSearch(value) else emptyList()
+            val deezer = repository.catalog.deezerSearch(value)
+            val spotify = if (repository.catalog.spotifyEnabled()) repository.catalog.spotifySearch(value) else emptyList()
             SearchData(
-                tracks = (repository.searchLocal(value) + remote + jamendo).distinctBy { it.id },
+                tracks = (repository.searchLocal(value) + remote + jamendo + deezer + spotify).distinctBy { it.id },
                 artists = repository.catalog.searchArtists(value),
                 playlists = repository.catalog.searchPlaylists(value)
             )

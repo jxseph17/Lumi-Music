@@ -83,6 +83,51 @@ interface JamendoApi {
     ): JamendoResponse
 }
 
+interface DeezerApi {
+    @GET("search")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("limit") limit: Int = 30
+    ): DeezerSearchResponse
+
+    @GET("chart/0/tracks")
+    suspend fun chart(@Query("limit") limit: Int = 30): DeezerSearchResponse
+}
+
+interface SpotifyTokenApi {
+    @retrofit2.http.FormUrlEncoded
+    @retrofit2.http.POST("api/token")
+    suspend fun token(
+        @retrofit2.http.Field("grant_type") grantType: String = "client_credentials"
+    ): SpotifyTokenResponse
+}
+
+interface SpotifyApi {
+    @GET("v1/search")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("type") type: String = "track",
+        @Query("limit") limit: Int = 30,
+        @Query("market") market: String = "ES"
+    ): SpotifySearchResponse
+
+    @GET("v1/browse/new-releases")
+    suspend fun newReleases(
+        @Query("limit") limit: Int = 20,
+        @Query("country") country: String = "ES"
+    ): SpotifyNewReleasesResponse
+}
+
+@kotlinx.serialization.Serializable
+data class SpotifyNewReleasesResponse(
+    val albums: SpotifyAlbumsPage? = null
+)
+
+@kotlinx.serialization.Serializable
+data class SpotifyAlbumsPage(
+    val items: List<SpotifyAlbumDto> = emptyList()
+)
+
 interface LyricsApi {
     @GET("api/get")
     suspend fun getLyrics(

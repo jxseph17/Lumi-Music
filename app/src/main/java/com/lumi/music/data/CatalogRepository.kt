@@ -11,8 +11,16 @@ import com.lumi.music.network.AudiusApi
 import com.lumi.music.network.AudiusPlaylistDto
 import com.lumi.music.network.AudiusTrackDto
 import com.lumi.music.network.AudiusUser
+import com.lumi.music.network.DeezerApi
+import com.lumi.music.network.DeezerSearchResponse
+import com.lumi.music.network.DeezerTrackDto
 import com.lumi.music.network.JamendoApi
 import com.lumi.music.network.LyricsApi
+import com.lumi.music.network.SpotifyApi
+import com.lumi.music.network.SpotifySearchResponse
+import com.lumi.music.network.SpotifyTokenApi
+import com.lumi.music.network.SpotifyTokenResponse
+import com.lumi.music.network.SpotifyTrackDto
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -59,7 +67,24 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
 
     private val audius: AudiusApi = retrofit("https://api.audius.co/").create(AudiusApi::class.java)
     private val jamendo: JamendoApi = retrofit("https://api.jamendo.com/").create(JamendoApi::class.java)
+    private val deezer: DeezerApi = retrofit("https://api.deezer.com/").create(DeezerApi::class.java)
+    private val spotifyTokenApi: SpotifyTokenApi = retrofit("https://accounts.spotify.com/").create(SpotifyTokenApi::class.java)
+    private val spotifyClient: OkHttpClient = client.newBuilder().addInterceptor { chain ->
+        val token = spotifyAccessToken
+        val req = if (token.isNullOrBlank()) chain.request() else chain.request().newBuilder()
+            .header("Authorization", "Bearer $token").build()
+        chain.proceed(req)
+    }.build()
+    private val spotify: SpotifyApi = Retrofit.Builder()
+        .baseUrl("https://api.spotify.com/")
+        .client(spotifyClient)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build().create(SpotifyApi::class.java)
     private val lyricsApi: LyricsApi = retrofit("https://lrclib.net/").create(LyricsApi::class.java)
+
+    // Spotify client-credentials token cache
+    private var spotifyAccessToken: String? = null
+    private var spotifyTokenExpiresAt: Long = 0L
 
     // ------------------------------------------------------------------ Audius
 
@@ -162,6 +187,93 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
                 )
             }
         }.getOrElse { emptyList() }
+    }
+
+    // ------------------------------------------------------------------ Deezer (comercial, previews 30s, sin clave)
+
+    suspend fun deezerSearch(query: String): List<Track> = runCatching {
+        deezer.search(query = query, limit = 30).data.mapNotNull { it.toTrack() }
+    }.getOrElse { emptyList() }
+
+    suspend fun deezerTrending(): List<Track> = runCatching {
+        deezer.chart(limit = 30).data.mapNotNull { it.toTrack() }
+    }.getOrElse { emptyList() }
+
+    private fun DeezerTrackDto.toTrack(): Track? {
+        val previewUrl = preview ?: return null
+        val artistName = artist?.name?.ifBlank { "Unknown artist" } ?: "Unknown artist"
+        val artwork = artist?.pictureBig ?: artist?.pictureMedium ?: artist?.picture
+            ?: album?.coverBig ?: album?.coverMedium ?: album?.cover
+        return Track(
+            id = "deezer:$id",
+            title = title.ifBlank { "Untitled" },
+            artist = artistName,
+            album = album?.title,
+            durationMs = duration * 1000L,
+            artworkUri = artwork,
+            uri = previewUrl,
+            source = TrackSource.DEEZER,
+            genre = null
+        )
+    }
+
+    // ------------------------------------------------------------------ Spotify (opcional, requiere client_id + client_secret)
+
+    suspend fun spotifyEnabled(): Boolean {
+        val s = settingsStore.current()
+        return s.spotifyClientId.isNotBlank() && s.spotifyClientSecret.isNotBlank()
+    }
+
+    private suspend fun spotifyAccessToken(): String? {
+        val now = System.currentTimeMillis()
+        spotifyAccessToken?.let { if (now < spotifyTokenExpiresAt) return it }
+        val s = settingsStore.current()
+        if (s.spotifyClientId.isBlank() || s.spotifyClientSecret.isBlank()) return null
+        return runCatching {
+            val basic = android.util.Base64.encodeToString(
+                "${s.spotifyClientId}:${s.spotifyClientSecret}".toByteArray(),
+                android.util.Base64.NO_WRAP
+            )
+            // Retrofit needs a custom call; use okhttp directly
+            val req = okhttp3.Request.Builder()
+                .url("https://accounts.spotify.com/api/token")
+                .header("Authorization", "Basic $basic")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .post(okhttp3.FormBody.Builder().add("grant_type", "client_credentials").build())
+                .build()
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string() ?: return null
+                val parsed = json.decodeFromString<SpotifyTokenResponse>(body)
+                spotifyAccessToken = parsed.accessToken
+                spotifyTokenExpiresAt = now + (parsed.expiresIn - 60) * 1000L
+                parsed.accessToken
+            }
+        }.getOrNull()
+    }
+
+    suspend fun spotifySearch(query: String): List<Track> {
+        val token = spotifyAccessToken() ?: return emptyList()
+        return runCatching {
+            spotify.search(query = query, limit = 30).tracks?.items?.mapNotNull { it.toTrack() } ?: emptyList()
+        }.getOrElse { emptyList() }
+    }
+
+    private fun SpotifyTrackDto.toTrack(): Track? {
+        val previewUrl = previewUrl ?: return null
+        val artistName = artists.firstOrNull()?.name?.ifBlank { "Unknown artist" } ?: "Unknown artist"
+        val artwork = album?.images?.firstOrNull()?.url
+        return Track(
+            id = "spotify:$id",
+            title = name.ifBlank { "Untitled" },
+            artist = artistName,
+            album = album?.name,
+            durationMs = durationMs.toLong(),
+            artworkUri = artwork,
+            uri = previewUrl,
+            source = TrackSource.SPOTIFY,
+            genre = null
+        )
     }
 
     // ------------------------------------------------------------------ Lyrics

@@ -2,7 +2,7 @@ package com.lumi.music.domain
 
 import com.lumi.music.data.db.TrackEntity
 
-enum class TrackSource { LOCAL, AUDIUS, JAMENDO }
+enum class TrackSource { LOCAL, AUDIUS, JAMENDO, DEEZER, SPOTIFY }
 
 /** The single track model used across UI, playback and storage. */
 data class Track(
