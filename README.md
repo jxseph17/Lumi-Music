@@ -3,7 +3,7 @@
 Reproductor musical Android real (Kotlin · Jetpack Compose · Media3/ExoPlayer) con tema oscuro, acentos rosa y superficies tipo *liquid glass*.
 
 - **Paquete:** `com.lumi.music`
-- **APK listo:** `artifacts/LumiMusic-1.0.0-debug.apk` (firmado con clave debug, instalable)
+- **APK listo:** `assets/LumiMusic-1.0.0-debug.apk` (firmado con clave debug, instalable)
 - **Android:** 8.0 (API 26) en adelante · compila contra API 35
 - **Idioma de la interfaz:** español
 
@@ -61,7 +61,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Con Android Studio: abrir la carpeta del proyecto, sincronizar Gradle y ejecutar en el dispositivo.
 
-> El APK incluido en `artifacts/` se compiló con `assembleDebug` (clave debug). Para distribuirlo con clave propia: crea un keystore, añade `signingConfigs` en `app/build.gradle.kts` y ejecuta `assembleRelease`.
+> El APK incluido en `assets/` se compiló con `assembleDebug` (clave debug). Para distribuirlo con clave propia: crea un keystore, añade `signingConfigs` en `app/build.gradle.kts` y ejecuta `assembleRelease`.
 
 ## Arquitectura
 

@@ -35,5 +35,5 @@ google-services.json
 *.hprof
 
 # Generated APK deliverables (kept for local installation)
-!artifacts/
-!artifacts/*.apk
+!assets/
+!assets/*.apk
