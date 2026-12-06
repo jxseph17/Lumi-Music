@@ -53,7 +53,8 @@ data class LumiSettings(
     val showVisualizer: Boolean = true,
     val preferUsbDac: Boolean = false,
     val playerTheme: String = "default",
-    val disableBlend: Boolean = false
+    val disableBlend: Boolean = false,
+    val djMode: Boolean = false
 ) {
     val eqBandLevels: List<Int>
         get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -99,6 +100,7 @@ class SettingsStore(private val context: Context) {
         val preferUsbDac = booleanPreferencesKey("prefer_usb_dac")
         val playerTheme = stringPreferencesKey("player_theme")
         val disableBlend = booleanPreferencesKey("disable_blend")
+        val djMode = booleanPreferencesKey("dj_mode")
     }
 
     val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
@@ -139,7 +141,8 @@ class SettingsStore(private val context: Context) {
             showVisualizer = p[Keys.showVisualizer] ?: true,
             preferUsbDac = p[Keys.preferUsbDac] ?: false,
             playerTheme = p[Keys.playerTheme] ?: "default",
-            disableBlend = p[Keys.disableBlend] ?: false
+            disableBlend = p[Keys.disableBlend] ?: false,
+            djMode = p[Keys.djMode] ?: false
         )
     }
 
@@ -182,6 +185,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setPreferUsbDac(value: Boolean) = edit { it[Keys.preferUsbDac] = value }
     suspend fun setPlayerTheme(value: String) = edit { it[Keys.playerTheme] = value }
     suspend fun setDisableBlend(value: Boolean) = edit { it[Keys.disableBlend] = value }
+    suspend fun setDjMode(value: Boolean) = edit { it[Keys.djMode] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }

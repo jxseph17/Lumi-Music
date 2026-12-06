@@ -2,6 +2,9 @@ package com.lumi.music.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
 import android.os.SystemClock
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -55,6 +58,8 @@ class LumiPlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var settings = LumiSettings()
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private var sleepJob: Job? = null
     private var currentHistoryTrack: Track? = null
     private var listenedMs = 0L
@@ -87,6 +92,19 @@ class LumiPlaybackService : MediaSessionService() {
 
         AudioEffects.attach(player.audioSessionId)
         player.addListener(playerListener)
+
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale.getDefault()
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { player.volume = 0.18f }
+                    override fun onDone(utteranceId: String?) { player.volume = 1f }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { player.volume = 1f }
+                })
+                ttsReady = true
+            }
+        }
 
         mediaSession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(openAppIntent())
@@ -134,6 +152,13 @@ class LumiPlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             lastTickAt = SystemClock.elapsedRealtime()
             LumiWidget.update(this@LumiPlaybackService, currentTrack(), player.isPlaying)
+            if (settings.djMode && ttsReady && player.isPlaying) {
+                val t = currentTrack()
+                if (t != null) {
+                    val msg = "DJ Livi. Ahora suena ${t.title}, de ${t.artist}."
+                    tts?.speak(msg, TextToSpeech.QUEUE_FLUSH, null, "dj")
+                }
+            }
         }
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -281,6 +306,9 @@ class LumiPlaybackService : MediaSessionService() {
         scope.cancel()
         mediaSession?.release()
         player.release()
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         AudioEffects.release()
         SleepTimer.reset()
         super.onDestroy()

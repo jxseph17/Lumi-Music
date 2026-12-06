@@ -346,6 +346,12 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                     checked = settings.normalizeVolume,
                     onCheckedChange = { scope.launch { container.settingsStore.setNormalize(it) } }
                 )
+                SwitchRow(
+                    title = "Modo DJ Livi",
+                    subtitle = "Anuncia las canciones por voz y mezcla con crossfade",
+                    checked = settings.djMode,
+                    onCheckedChange = { scope.launch { container.settingsStore.setDjMode(it) } }
+                )
             }
         }
 
