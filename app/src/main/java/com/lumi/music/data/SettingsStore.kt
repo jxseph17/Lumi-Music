@@ -1,0 +1,133 @@
+package com.lumi.music.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+val Context.lumiDataStore: DataStore<Preferences> by preferencesDataStore(name = "lumi_settings")
+
+data class LumiSettings(
+    val amoled: Boolean = false,
+    val accent: Long = 0xFFFF2D87,
+    val animations: Boolean = true,
+    val animatedArtwork: Boolean = true,
+    val audioQuality: String = "auto",
+    val autoPlay: Boolean = true,
+    val gapless: Boolean = true,
+    val crossfadeSeconds: Int = 0,
+    val normalizeVolume: Boolean = false,
+    val wifiOnlyDownloads: Boolean = true,
+    val mobileDataDownloads: Boolean = false,
+    val notificationArtwork: Boolean = true,
+    val lockScreenControls: Boolean = true,
+    val eqEnabled: Boolean = false,
+    val eqPreset: String = "Flat",
+    val eqBands: String = "",
+    val bassBoost: Int = 0,
+    val virtualizer: Int = 0,
+    val balance: Float = 0f,
+    val sleepTimerMinutes: Int = 0,
+    val jamendoClientId: String = "",
+    val autoDownloadFavorites: Boolean = false,
+    val replayGainTarget: Int = 0
+) {
+    val eqBandLevels: List<Int>
+        get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
+}
+
+class SettingsStore(private val context: Context) {
+
+    private object Keys {
+        val amoled = booleanPreferencesKey("amoled")
+        val accent = longPreferencesKey("accent")
+        val animations = booleanPreferencesKey("animations")
+        val animatedArt = booleanPreferencesKey("animated_artwork")
+        val audioQuality = stringPreferencesKey("audio_quality")
+        val autoPlay = booleanPreferencesKey("auto_play")
+        val gapless = booleanPreferencesKey("gapless")
+        val crossfade = intPreferencesKey("crossfade")
+        val normalize = booleanPreferencesKey("normalize")
+        val wifiOnly = booleanPreferencesKey("wifi_only_downloads")
+        val mobileDownloads = booleanPreferencesKey("mobile_downloads")
+        val notifArt = booleanPreferencesKey("notification_artwork")
+        val lockScreen = booleanPreferencesKey("lock_screen_controls")
+        val eqEnabled = booleanPreferencesKey("eq_enabled")
+        val eqPreset = stringPreferencesKey("eq_preset")
+        val eqBands = stringPreferencesKey("eq_bands")
+        val bassBoost = intPreferencesKey("bass_boost")
+        val virtualizer = intPreferencesKey("virtualizer")
+        val balance = floatPreferencesKey("balance")
+        val sleepTimer = intPreferencesKey("sleep_timer")
+        val jamendo = stringPreferencesKey("jamendo_client_id")
+        val autoDownloadFav = booleanPreferencesKey("auto_download_favorites")
+        val replayGain = intPreferencesKey("replay_gain")
+    }
+
+    val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
+        LumiSettings(
+            amoled = p[Keys.amoled] ?: false,
+            accent = p[Keys.accent] ?: 0xFFFF2D87,
+            animations = p[Keys.animations] ?: true,
+            animatedArtwork = p[Keys.animatedArt] ?: true,
+            audioQuality = p[Keys.audioQuality] ?: "auto",
+            autoPlay = p[Keys.autoPlay] ?: true,
+            gapless = p[Keys.gapless] ?: true,
+            crossfadeSeconds = p[Keys.crossfade] ?: 0,
+            normalizeVolume = p[Keys.normalize] ?: false,
+            wifiOnlyDownloads = p[Keys.wifiOnly] ?: true,
+            mobileDataDownloads = p[Keys.mobileDownloads] ?: false,
+            notificationArtwork = p[Keys.notifArt] ?: true,
+            lockScreenControls = p[Keys.lockScreen] ?: true,
+            eqEnabled = p[Keys.eqEnabled] ?: false,
+            eqPreset = p[Keys.eqPreset] ?: "Flat",
+            eqBands = p[Keys.eqBands] ?: "",
+            bassBoost = p[Keys.bassBoost] ?: 0,
+            virtualizer = p[Keys.virtualizer] ?: 0,
+            balance = p[Keys.balance] ?: 0f,
+            sleepTimerMinutes = p[Keys.sleepTimer] ?: 0,
+            jamendoClientId = p[Keys.jamendo] ?: "",
+            autoDownloadFavorites = p[Keys.autoDownloadFav] ?: false,
+            replayGainTarget = p[Keys.replayGain] ?: 0
+        )
+    }
+
+    suspend fun current(): LumiSettings = settings.first()
+
+    suspend fun setAmoled(value: Boolean) = edit { it[Keys.amoled] = value }
+    suspend fun setAccent(value: Long) = edit { it[Keys.accent] = value }
+    suspend fun setAnimations(value: Boolean) = edit { it[Keys.animations] = value }
+    suspend fun setAnimatedArtwork(value: Boolean) = edit { it[Keys.animatedArt] = value }
+    suspend fun setAudioQuality(value: String) = edit { it[Keys.audioQuality] = value }
+    suspend fun setAutoPlay(value: Boolean) = edit { it[Keys.autoPlay] = value }
+    suspend fun setGapless(value: Boolean) = edit { it[Keys.gapless] = value }
+    suspend fun setCrossfade(seconds: Int) = edit { it[Keys.crossfade] = seconds }
+    suspend fun setNormalize(value: Boolean) = edit { it[Keys.normalize] = value }
+    suspend fun setWifiOnlyDownloads(value: Boolean) = edit { it[Keys.wifiOnly] = value }
+    suspend fun setMobileDownloads(value: Boolean) = edit { it[Keys.mobileDownloads] = value }
+    suspend fun setNotificationArtwork(value: Boolean) = edit { it[Keys.notifArt] = value }
+    suspend fun setLockScreenControls(value: Boolean) = edit { it[Keys.lockScreen] = value }
+    suspend fun setEqEnabled(value: Boolean) = edit { it[Keys.eqEnabled] = value }
+    suspend fun setEqPreset(value: String) = edit { it[Keys.eqPreset] = value }
+    suspend fun setEqBands(value: String) = edit { it[Keys.eqBands] = value }
+    suspend fun setBassBoost(value: Int) = edit { it[Keys.bassBoost] = value }
+    suspend fun setVirtualizer(value: Int) = edit { it[Keys.virtualizer] = value }
+    suspend fun setBalance(value: Float) = edit { it[Keys.balance] = value }
+    suspend fun setSleepTimer(minutes: Int) = edit { it[Keys.sleepTimer] = minutes }
+    suspend fun setJamendoClientId(value: String) = edit { it[Keys.jamendo] = value }
+    suspend fun setAutoDownloadFavorites(value: Boolean) = edit { it[Keys.autoDownloadFav] = value }
+    suspend fun setReplayGainTarget(value: Int) = edit { it[Keys.replayGain] = value }
+
+    private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        context.lumiDataStore.edit { block(it) }
+    }
+}

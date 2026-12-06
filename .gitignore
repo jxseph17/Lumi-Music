@@ -33,3 +33,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Generated APK deliverables (kept for local installation)
+!artifacts/
+!artifacts/*.apk

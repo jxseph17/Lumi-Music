@@ -1,0 +1,520 @@
+package com.lumi.music.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavHostController
+import com.lumi.music.AppContainer
+import com.lumi.music.data.BackupManager
+import com.lumi.music.data.LumiSettings
+import com.lumi.music.ui.Routes
+import com.lumi.music.ui.components.GlassCard
+import com.lumi.music.ui.components.SectionHeader
+import com.lumi.music.ui.components.formatBytes
+import kotlinx.coroutines.launch
+import java.io.File
+
+@Composable
+fun SettingsScreen(navController: NavHostController, container: AppContainer) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by container.settingsStore.settings.collectAsStateWithLifecycle(initialValue = LumiSettings())
+    val downloadedBytes by container.repository.downloadedBytes.collectAsStateWithLifecycle(initialValue = 0L)
+    var cacheSize by remember { mutableStateOf(dirSize(context.cacheDir)) }
+    var qualityMenu by remember { mutableStateOf(false) }
+    var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val result = BackupManager.export(context, uri)
+                Toast.makeText(
+                    context,
+                    result.fold({ "$it elementos exportados" }, { "Error al exportar: ${it.message}" }),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val result = BackupManager.import(context, uri)
+                Toast.makeText(
+                    context,
+                    result.fold({ "$it elementos restaurados" }, { "Error al importar: ${it.message}" }),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButtonBack { navController.popBackStack() }
+                Text("Ajustes", style = MaterialTheme.typography.titleLarge)
+            }
+        }
+
+        // ---------------------------------------------------------- appearance
+        item {
+            SettingsSection("Apariencia") {
+                SwitchRow(
+                    title = "Tema AMOLED",
+                    subtitle = "Fondo negro puro para ahorrar batería",
+                    checked = settings.amoled,
+                    onCheckedChange = { scope.launch { container.settingsStore.setAmoled(it) } }
+                )
+                Text(
+                    "Color de acento",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    listOf(
+                        0xFFFF2D87, 0xFFB39DFF, 0xFF00D2FF,
+                        0xFF38EF7D, 0xFFFF8A3D, 0xFFF4F0FA
+                    ).forEach { hex ->
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(hex))
+                                .clickable {
+                                    scope.launch { container.settingsStore.setAccent(hex) }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (settings.accent == hex) {
+                                Text("✓", color = Color.Black, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                SwitchRow(
+                    title = "Animaciones",
+                    subtitle = "Transiciones y portada animada",
+                    checked = settings.animations,
+                    onCheckedChange = { scope.launch { container.settingsStore.setAnimations(it) } }
+                )
+                SwitchRow(
+                    title = "Portadas animadas",
+                    subtitle = "Movimiento sutil en el reproductor",
+                    checked = settings.animatedArtwork,
+                    onCheckedChange = { scope.launch { container.settingsStore.setAnimatedArtwork(it) } }
+                )
+            }
+        }
+
+        // --------------------------------------------------------- reproduction
+        item {
+            SettingsSection("Reproducción") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { qualityMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Calidad de streaming", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            qualityLabel(settings.audioQuality),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = qualityMenu, onDismissRequest = { qualityMenu = false }) {
+                            listOf("auto", "high", "data").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(qualityLabel(value)) },
+                                    onClick = {
+                                        qualityMenu = false
+                                        scope.launch {
+                                            container.settingsStore.setAudioQuality(value)
+                                            Toast.makeText(
+                                                context,
+                                                "Se aplicará a Jamendo; Audius entrega un único flujo.",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                SwitchRow(
+                    title = "Reproducción automática",
+                    subtitle = "Continúa con canciones similares al terminar la cola",
+                    checked = settings.autoPlay,
+                    onCheckedChange = { scope.launch { container.settingsStore.setAutoPlay(it) } }
+                )
+                SwitchRow(
+                    title = "Sin pausas entre canciones",
+                    subtitle = "Gapless cuando el formato lo permite",
+                    checked = settings.gapless,
+                    onCheckedChange = { scope.launch { container.settingsStore.setGapless(it) } }
+                )
+                Text(
+                    "Crossfade: ${settings.crossfadeSeconds} s",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Text(
+                    "Fundido de salida y entrada entre canciones. Android no permite mezclar dos pistas simultáneas sin un motor propio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = settings.crossfadeSeconds.toFloat(),
+                    onValueChange = { scope.launch { container.settingsStore.setCrossfade(it.toInt()) } },
+                    valueRange = 0f..12f,
+                    steps = 11
+                )
+                SwitchRow(
+                    title = "Normalización de volumen",
+                    subtitle = "Iguala el nivel entre canciones",
+                    checked = settings.normalizeVolume,
+                    onCheckedChange = { scope.launch { container.settingsStore.setNormalize(it) } }
+                )
+            }
+        }
+
+        // ---------------------------------------------------------------- audio
+        item {
+            SettingsSection("Audio") {
+                SettingsAction(
+                    icon = Icons.Rounded.Equalizer,
+                    title = "Ecualizador y efectos",
+                    subtitle = "5–10 bandas reales, graves, virtualizador y normalización"
+                ) { navController.navigate(Routes.EQUALIZER) }
+            }
+        }
+
+        // ---------------------------------------------------------------- data
+        item {
+            SettingsSection("Datos y almacenamiento") {
+                SwitchRow(
+                    title = "Descargar solo mediante Wi-Fi",
+                    subtitle = "WorkManager espera una red no medida",
+                    checked = settings.wifiOnlyDownloads,
+                    onCheckedChange = { scope.launch { container.settingsStore.setWifiOnlyDownloads(it) } }
+                )
+                SwitchRow(
+                    title = "Permitir descargas con datos móviles",
+                    subtitle = "Consume tu tarifa de datos",
+                    checked = settings.mobileDataDownloads,
+                    onCheckedChange = { scope.launch { container.settingsStore.setMobileDownloads(it) } }
+                )
+                SettingsAction(
+                    icon = Icons.Rounded.Download,
+                    title = "Gestionar descargas",
+                    subtitle = "${formatBytes(downloadedBytes)} en el dispositivo"
+                ) { navController.navigate(Routes.DOWNLOADS) }
+                SettingsAction(
+                    icon = Icons.Rounded.MusicNote,
+                    title = "Escanear música del teléfono",
+                    subtitle = "Añade archivos de MediaStore a tu biblioteca"
+                ) {
+                    scope.launch {
+                        val count = container.repository.scanLocal()
+                        Toast.makeText(context, "$count canciones encontradas", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                SettingsAction(
+                    icon = Icons.Rounded.DeleteSweep,
+                    title = "Limpiar caché",
+                    subtitle = formatBytes(cacheSize)
+                ) {
+                    context.cacheDir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
+                    cacheSize = dirSize(context.cacheDir)
+                    Toast.makeText(context, "Caché eliminada", Toast.LENGTH_SHORT).show()
+                }
+                SettingsAction(
+                    icon = Icons.Rounded.BarChart,
+                    title = "Estadísticas de reproducción",
+                    subtitle = "Tiempo escuchado y artistas favoritos"
+                ) { navController.navigate(Routes.STATS) }
+            }
+        }
+
+        // -------------------------------------------------------- notifications
+        item {
+            SettingsSection("Notificaciones") {
+                SwitchRow(
+                    title = "Mostrar portada en la notificación",
+                    subtitle = "Se aplica a las siguientes canciones que reproduzcas",
+                    checked = settings.notificationArtwork,
+                    onCheckedChange = { scope.launch { container.settingsStore.setNotificationArtwork(it) } }
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Controles multimedia", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "Activos mediante MediaSession: pantalla de bloqueo, auriculares, Bluetooth y Android Auto. El sistema decide su visibilidad.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ privacy
+        item {
+            SettingsSection("Privacidad") {
+                SettingsAction(
+                    icon = Icons.Rounded.FileUpload,
+                    title = "Exportar biblioteca",
+                    subtitle = "Listas y favoritos en un archivo JSON"
+                ) { exportLauncher.launch("lumi-music-backup.json") }
+                SettingsAction(
+                    icon = Icons.Rounded.FileDownload,
+                    title = "Restaurar biblioteca",
+                    subtitle = "Importa un respaldo JSON"
+                ) { importLauncher.launch(arrayOf("application/json", "text/plain")) }
+                SettingsAction(
+                    icon = Icons.Rounded.DeleteSweep,
+                    title = "Borrar historial de escucha",
+                    subtitle = "Elimina las reproducciones guardadas"
+                ) {
+                    scope.launch {
+                        container.repository.clearAllHistory()
+                        Toast.makeText(context, "Historial borrado", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                SettingsAction(
+                    icon = Icons.Rounded.DeleteSweep,
+                    title = "Borrar búsquedas recientes",
+                    subtitle = "Elimina el historial de búsquedas"
+                ) {
+                    scope.launch {
+                        container.repository.clearSearchHistory()
+                        Toast.makeText(context, "Búsquedas borradas", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- providers
+        item {
+            SettingsSection("Proveedores de música") {
+                Text(
+                    "Audius (activo): catálogo abierto, sin clave. Los artistas publican su propio audio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Jamendo (opcional): crea una cuenta gratuita en devportal.jamendo.com y pega tu client_id para música con licencia Creative Commons.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = jamendoKey,
+                    onValueChange = { jamendoKey = it },
+                    label = { Text("Jamendo client_id") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row {
+                    TextButton(onClick = {
+                        scope.launch {
+                            container.settingsStore.setJamendoClientId(jamendoKey.trim())
+                            Toast.makeText(context, "Clave guardada", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Guardar") }
+                    TextButton(onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://devportal.jamendo.com/")
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Abrir portal") }
+                }
+            }
+        }
+
+        item {
+            SettingsSection("Acerca de") {
+                Text("Lumi Music 1.0.0", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Reproductor Android con Media3/ExoPlayer, Room, DataStore, WorkManager y MediaSession.\nCatálogo: Audius + Jamendo opcional. Letras: LRCLIB.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "No se extrae audio de YouTube ni de Spotify. Solo se reproducen fuentes que publican su audio para streaming público.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconButtonBack(onClick: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onClick) {
+        Icon(Icons.Rounded.ArrowBack, contentDescription = "Volver")
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable () -> Unit) {
+    SectionHeader(title = title)
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun qualityLabel(value: String): String = when (value) {
+    "high" -> "Alta (mejor calidad)"
+    "data" -> "Ahorro de datos"
+    else -> "Automática"
+}
+
+private fun dirSize(dir: File): Long {
+    if (!dir.exists()) return 0
+    return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+}
