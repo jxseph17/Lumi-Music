@@ -54,7 +54,14 @@ data class LumiSettings(
     val preferUsbDac: Boolean = false,
     val playerTheme: String = "default",
     val disableBlend: Boolean = false,
-    val djMode: Boolean = false
+    val djMode: Boolean = false,
+    val artTransition: Boolean = true,
+    val miniPlayerArtTransition: Boolean = true,
+    val outputPcmMode: String = "pcm16",
+    val losslessPreferred: Boolean = false,
+    val lyricSource: String = "lrclib",
+    val blockedTracks: String = "",
+    val cacheLimitMb: Int = 512
 ) {
     val eqBandLevels: List<Int>
         get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -101,6 +108,13 @@ class SettingsStore(private val context: Context) {
         val playerTheme = stringPreferencesKey("player_theme")
         val disableBlend = booleanPreferencesKey("disable_blend")
         val djMode = booleanPreferencesKey("dj_mode")
+        val artTransition = booleanPreferencesKey("art_transition")
+        val miniArtTransition = booleanPreferencesKey("mini_art_transition")
+        val outputPcm = stringPreferencesKey("output_pcm")
+        val lossless = booleanPreferencesKey("lossless_preferred")
+        val lyricSource = stringPreferencesKey("lyric_source")
+        val blocked = stringPreferencesKey("blocked_tracks")
+        val cacheLimit = intPreferencesKey("cache_limit_mb")
     }
 
     val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
@@ -142,7 +156,14 @@ class SettingsStore(private val context: Context) {
             preferUsbDac = p[Keys.preferUsbDac] ?: false,
             playerTheme = p[Keys.playerTheme] ?: "default",
             disableBlend = p[Keys.disableBlend] ?: false,
-            djMode = p[Keys.djMode] ?: false
+            djMode = p[Keys.djMode] ?: false,
+            artTransition = p[Keys.artTransition] ?: true,
+            miniPlayerArtTransition = p[Keys.miniArtTransition] ?: true,
+            outputPcmMode = p[Keys.outputPcm] ?: "pcm16",
+            losslessPreferred = p[Keys.lossless] ?: false,
+            lyricSource = p[Keys.lyricSource] ?: "lrclib",
+            blockedTracks = p[Keys.blocked] ?: "",
+            cacheLimitMb = p[Keys.cacheLimit] ?: 512
         )
     }
 
@@ -186,6 +207,13 @@ class SettingsStore(private val context: Context) {
     suspend fun setPlayerTheme(value: String) = edit { it[Keys.playerTheme] = value }
     suspend fun setDisableBlend(value: Boolean) = edit { it[Keys.disableBlend] = value }
     suspend fun setDjMode(value: Boolean) = edit { it[Keys.djMode] = value }
+    suspend fun setArtTransition(value: Boolean) = edit { it[Keys.artTransition] = value }
+    suspend fun setMiniPlayerArtTransition(value: Boolean) = edit { it[Keys.miniArtTransition] = value }
+    suspend fun setOutputPcmMode(value: String) = edit { it[Keys.outputPcm] = value }
+    suspend fun setLosslessPreferred(value: Boolean) = edit { it[Keys.lossless] = value }
+    suspend fun setLyricSource(value: String) = edit { it[Keys.lyricSource] = value }
+    suspend fun setBlockedTracks(value: String) = edit { it[Keys.blocked] = value }
+    suspend fun setCacheLimitMb(value: Int) = edit { it[Keys.cacheLimit] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }

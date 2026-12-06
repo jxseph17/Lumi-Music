@@ -77,6 +77,8 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
     var downloadQualityMenu by remember { mutableStateOf(false) }
     var cellularQualityMenu by remember { mutableStateOf(false) }
     var playerThemeMenu by remember { mutableStateOf(false) }
+    var outputPcmMenu by remember { mutableStateOf(false) }
+    var lyricSourceMenu by remember { mutableStateOf(false) }
     var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
     var spotifyId by remember { mutableStateOf(settings.spotifyClientId) }
     var spotifySecret by remember { mutableStateOf(settings.spotifyClientSecret) }
@@ -521,6 +523,135 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                         Toast.makeText(context, "Búsquedas borradas", Toast.LENGTH_SHORT).show()
                     }
                 }
+            }
+        }
+
+        // ---------------------------------------------------------- content
+        item {
+            SettingsSection("Contenido") {
+                SwitchRow(
+                    title = "Transición de portada",
+                    subtitle = "Mezcla la carátula entre canciones (estilo BitChord)",
+                    checked = settings.artTransition,
+                    onCheckedChange = { scope.launch { container.settingsStore.setArtTransition(it) } }
+                )
+                SwitchRow(
+                    title = "Transición en mini-reproductor",
+                    subtitle = "Anima la carátula del mini-player",
+                    checked = settings.miniPlayerArtTransition,
+                    onCheckedChange = { scope.launch { container.settingsStore.setMiniPlayerArtTransition(it) } }
+                )
+                SwitchRow(
+                    title = "Preferir audio lossless/HQ",
+                    subtitle = "Solicita la mejor calidad disponible al proveedor",
+                    checked = settings.losslessPreferred,
+                    onCheckedChange = { scope.launch { container.settingsStore.setLosslessPreferred(it) } }
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { outputPcmMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Salida PCM", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            settings.outputPcmMode,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = outputPcmMenu, onDismissRequest = { outputPcmMenu = false }) {
+                            listOf("pcm16", "pcm24", "pcm32").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(value) },
+                                    onClick = {
+                                        outputPcmMenu = false
+                                        scope.launch { container.settingsStore.setOutputPcmMode(value) }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- lyrics
+        item {
+            SettingsSection("Letras") {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { lyricSourceMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Fuente de letras", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            settings.lyricSource,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = lyricSourceMenu, onDismissRequest = { lyricSourceMenu = false }) {
+                            listOf("lrclib").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(value) },
+                                    onClick = {
+                                        lyricSourceMenu = false
+                                        scope.launch { container.settingsStore.setLyricSource(value) }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Solo LRCLIB por ahora (letras con licencia).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // ---------------------------------------------------------- storage
+        item {
+            SettingsSection("Almacenamiento") {
+                Text(
+                    "Límite de caché: ${settings.cacheLimitMb} MB",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Slider(
+                    value = settings.cacheLimitMb.toFloat(),
+                    onValueChange = { scope.launch { container.settingsStore.setCacheLimitMb(it.toInt()) } },
+                    valueRange = 128f..4096f,
+                    steps = 15
+                )
+                SettingsAction(
+                    icon = Icons.Rounded.DeleteSweep,
+                    title = "Limpiar caché",
+                    subtitle = "Libera espacio de archivos temporales"
+                ) {
+                    scope.launch {
+                        context.cacheDir.deleteRecursively()
+                        context.cacheDir.mkdirs()
+                        cacheSize = dirSize(context.cacheDir)
+                        Toast.makeText(context, "Caché limpiada", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                Text(
+                    "Caché actual: ${formatBytes(cacheSize)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
