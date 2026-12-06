@@ -181,29 +181,6 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
         }.getOrElse { emptyList() }
     }
 
-    suspend fun jamendoTrending(): List<Track> {
-        val current = settingsStore.current()
-        val clientId = current.jamendoClientId
-        if (clientId.isBlank()) return emptyList()
-        val format = if (current.audioQuality == "data") "mp31" else "mp32"
-        return runCatching {
-            jamendo.tracks(clientId = clientId, limit = 25, audioFormat = format).results.mapNotNull { dto ->
-                val audio = dto.audio ?: return@mapNotNull null
-                Track(
-                    id = "jamendo:${dto.id}",
-                    title = dto.name.ifBlank { "Untitled" },
-                    artist = dto.artistName.ifBlank { "Unknown artist" },
-                    album = dto.albumName,
-                    durationMs = dto.duration * 1000L,
-                    artworkUri = dto.image,
-                    uri = audio,
-                    source = TrackSource.JAMENDO,
-                    genre = dto.musicInfo?.tags?.genres?.firstOrNull()
-                )
-            }
-        }.getOrElse { emptyList() }
-    }
-
     // ------------------------------------------------------------------ Deezer (comercial, previews 30s, sin clave)
 
     suspend fun deezerSearch(query: String): List<Track> = runCatching {
@@ -345,7 +322,7 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
                 album = null,
                 durationMs = 0L,
                 artworkUri = "https://archive.org/services/img/${doc.identifier}",
-                uri = "https://archive.org/download/${doc.identifier}/${audioFile.name}",
+                uri = "https://archive.org/download/${doc.identifier}/${java.net.URLEncoder.encode(audioFile.name, "UTF-8").replace("+", "%20")}",
                 source = TrackSource.ARCHIVE,
                 genre = null
             )
