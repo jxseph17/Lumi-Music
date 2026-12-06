@@ -76,6 +76,7 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
     var qualityMenu by remember { mutableStateOf(false) }
     var downloadQualityMenu by remember { mutableStateOf(false) }
     var cellularQualityMenu by remember { mutableStateOf(false) }
+    var playerThemeMenu by remember { mutableStateOf(false) }
     var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
     var spotifyId by remember { mutableStateOf(settings.spotifyClientId) }
     var spotifySecret by remember { mutableStateOf(settings.spotifyClientSecret) }
@@ -179,6 +180,42 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                     checked = settings.animatedArtwork,
                     onCheckedChange = { scope.launch { container.settingsStore.setAnimatedArtwork(it) } }
                 )
+                SwitchRow(
+                    title = "Desactivar efectos de mezcla",
+                    subtitle = "Modo simple para teléfonos con poca potencia",
+                    checked = settings.disableBlend,
+                    onCheckedChange = { scope.launch { container.settingsStore.setDisableBlend(it) } }
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { playerThemeMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Tema del reproductor", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            settings.playerTheme,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = playerThemeMenu, onDismissRequest = { playerThemeMenu = false }) {
+                            listOf("default", "simple", "legacy").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(value) },
+                                    onClick = {
+                                        playerThemeMenu = false
+                                        scope.launch { container.settingsStore.setPlayerTheme(value) }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 

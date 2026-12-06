@@ -51,7 +51,9 @@ data class LumiSettings(
     val replayGainTarget: Int = 0,
     val headphoneOptimization: Boolean = false,
     val showVisualizer: Boolean = true,
-    val preferUsbDac: Boolean = false
+    val preferUsbDac: Boolean = false,
+    val playerTheme: String = "default",
+    val disableBlend: Boolean = false
 ) {
     val eqBandLevels: List<Int>
         get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -95,6 +97,8 @@ class SettingsStore(private val context: Context) {
         val headphoneOpt = booleanPreferencesKey("headphone_opt")
         val showVisualizer = booleanPreferencesKey("show_visualizer")
         val preferUsbDac = booleanPreferencesKey("prefer_usb_dac")
+        val playerTheme = stringPreferencesKey("player_theme")
+        val disableBlend = booleanPreferencesKey("disable_blend")
     }
 
     val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
@@ -133,7 +137,9 @@ class SettingsStore(private val context: Context) {
             replayGainTarget = p[Keys.replayGain] ?: 0,
             headphoneOptimization = p[Keys.headphoneOpt] ?: false,
             showVisualizer = p[Keys.showVisualizer] ?: true,
-            preferUsbDac = p[Keys.preferUsbDac] ?: false
+            preferUsbDac = p[Keys.preferUsbDac] ?: false,
+            playerTheme = p[Keys.playerTheme] ?: "default",
+            disableBlend = p[Keys.disableBlend] ?: false
         )
     }
 
@@ -174,6 +180,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setHeadphoneOptimization(value: Boolean) = edit { it[Keys.headphoneOpt] = value }
     suspend fun setShowVisualizer(value: Boolean) = edit { it[Keys.showVisualizer] = value }
     suspend fun setPreferUsbDac(value: Boolean) = edit { it[Keys.preferUsbDac] = value }
+    suspend fun setPlayerTheme(value: String) = edit { it[Keys.playerTheme] = value }
+    suspend fun setDisableBlend(value: Boolean) = edit { it[Keys.disableBlend] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }
