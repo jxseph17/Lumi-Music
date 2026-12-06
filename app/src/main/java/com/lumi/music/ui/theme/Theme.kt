@@ -13,8 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val PinkAccent = Color(0xFFFF2D87)
+val CyanAccent = Color(0xFF00D9FF)
+val LumiTeal = Color(0xFF00BFA6)
 val SoftViolet = Color(0xFFB39DFF)
+val PinkAccent = CyanAccent // compatibilidad
 val NightBlack = Color(0xFF07060A)
 val CardDark = Color(0xFF141018)
 val TextMuted = Color(0xFFB9B2C4)
@@ -71,7 +73,7 @@ private val LumiShapes = Shapes(
 @Composable
 fun LumiTheme(
     amoled: Boolean = false,
-    accent: Color = PinkAccent,
+    accent: Color = CyanAccent,
     content: @Composable () -> Unit
 ) {
     val background = if (amoled) Color.Black else NightBlack

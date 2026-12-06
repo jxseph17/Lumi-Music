@@ -3,13 +3,29 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Glow backdrop -->
+    <path
+        android:fillColor="#3300D9FF"
+        android:pathData="M54,54 m-40,0 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0" />
+    <!-- Sound waves -->
+    <path
+        android:strokeColor="#8000D9FF"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:pathData="M78,40 A28,28 0 0,1 78,68" />
+    <path
+        android:strokeColor="#8000D9FF"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:pathData="M86,32 A40,40 0 0,1 86,76" />
+    <!-- Music note -->
     <group
-        android:scaleX="2.2"
-        android:scaleY="2.2"
-        android:translateX="27.6"
-        android:translateY="27.6">
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="22"
+        android:translateY="22">
         <path
-            android:fillColor="#FFFF2D87"
+            android:fillColor="#00D9FF"
             android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
     </group>
 </vector>

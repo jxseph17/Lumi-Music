@@ -22,9 +22,14 @@ data class LumiSettings(
     val animations: Boolean = true,
     val animatedArtwork: Boolean = true,
     val audioQuality: String = "auto",
+    val audioQualityCellular: String = "auto",
+    val downloadQuality: String = "high",
     val autoPlay: Boolean = true,
     val gapless: Boolean = true,
     val crossfadeSeconds: Int = 0,
+    val skipSilence: Boolean = false,
+    val spatialAudio: Boolean = false,
+    val playbackSpeed: Float = 1.0f,
     val normalizeVolume: Boolean = false,
     val wifiOnlyDownloads: Boolean = true,
     val mobileDataDownloads: Boolean = false,
@@ -43,7 +48,10 @@ data class LumiSettings(
     val soundcloudClientId: String = "",
     val fmaApiKey: String = "",
     val autoDownloadFavorites: Boolean = false,
-    val replayGainTarget: Int = 0
+    val replayGainTarget: Int = 0,
+    val headphoneOptimization: Boolean = false,
+    val showVisualizer: Boolean = true,
+    val preferUsbDac: Boolean = false
 ) {
     val eqBandLevels: List<Int>
         get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -57,9 +65,14 @@ class SettingsStore(private val context: Context) {
         val animations = booleanPreferencesKey("animations")
         val animatedArt = booleanPreferencesKey("animated_artwork")
         val audioQuality = stringPreferencesKey("audio_quality")
+        val audioQualityCellular = stringPreferencesKey("audio_quality_cellular")
+        val downloadQuality = stringPreferencesKey("download_quality")
         val autoPlay = booleanPreferencesKey("auto_play")
         val gapless = booleanPreferencesKey("gapless")
         val crossfade = intPreferencesKey("crossfade")
+        val skipSilence = booleanPreferencesKey("skip_silence")
+        val spatialAudio = booleanPreferencesKey("spatial_audio")
+        val playbackSpeed = floatPreferencesKey("playback_speed")
         val normalize = booleanPreferencesKey("normalize")
         val wifiOnly = booleanPreferencesKey("wifi_only_downloads")
         val mobileDownloads = booleanPreferencesKey("mobile_downloads")
@@ -79,6 +92,9 @@ class SettingsStore(private val context: Context) {
         val fmaKey = stringPreferencesKey("fma_api_key")
         val autoDownloadFav = booleanPreferencesKey("auto_download_favorites")
         val replayGain = intPreferencesKey("replay_gain")
+        val headphoneOpt = booleanPreferencesKey("headphone_opt")
+        val showVisualizer = booleanPreferencesKey("show_visualizer")
+        val preferUsbDac = booleanPreferencesKey("prefer_usb_dac")
     }
 
     val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
@@ -88,9 +104,14 @@ class SettingsStore(private val context: Context) {
             animations = p[Keys.animations] ?: true,
             animatedArtwork = p[Keys.animatedArt] ?: true,
             audioQuality = p[Keys.audioQuality] ?: "auto",
+            audioQualityCellular = p[Keys.audioQualityCellular] ?: "auto",
+            downloadQuality = p[Keys.downloadQuality] ?: "high",
             autoPlay = p[Keys.autoPlay] ?: true,
             gapless = p[Keys.gapless] ?: true,
             crossfadeSeconds = p[Keys.crossfade] ?: 0,
+            skipSilence = p[Keys.skipSilence] ?: false,
+            spatialAudio = p[Keys.spatialAudio] ?: false,
+            playbackSpeed = p[Keys.playbackSpeed] ?: 1.0f,
             normalizeVolume = p[Keys.normalize] ?: false,
             wifiOnlyDownloads = p[Keys.wifiOnly] ?: true,
             mobileDataDownloads = p[Keys.mobileDownloads] ?: false,
@@ -109,7 +130,10 @@ class SettingsStore(private val context: Context) {
             soundcloudClientId = p[Keys.soundcloudId] ?: "",
             fmaApiKey = p[Keys.fmaKey] ?: "",
             autoDownloadFavorites = p[Keys.autoDownloadFav] ?: false,
-            replayGainTarget = p[Keys.replayGain] ?: 0
+            replayGainTarget = p[Keys.replayGain] ?: 0,
+            headphoneOptimization = p[Keys.headphoneOpt] ?: false,
+            showVisualizer = p[Keys.showVisualizer] ?: true,
+            preferUsbDac = p[Keys.preferUsbDac] ?: false
         )
     }
 
@@ -120,9 +144,14 @@ class SettingsStore(private val context: Context) {
     suspend fun setAnimations(value: Boolean) = edit { it[Keys.animations] = value }
     suspend fun setAnimatedArtwork(value: Boolean) = edit { it[Keys.animatedArt] = value }
     suspend fun setAudioQuality(value: String) = edit { it[Keys.audioQuality] = value }
+    suspend fun setAudioQualityCellular(value: String) = edit { it[Keys.audioQualityCellular] = value }
+    suspend fun setDownloadQuality(value: String) = edit { it[Keys.downloadQuality] = value }
     suspend fun setAutoPlay(value: Boolean) = edit { it[Keys.autoPlay] = value }
     suspend fun setGapless(value: Boolean) = edit { it[Keys.gapless] = value }
     suspend fun setCrossfade(seconds: Int) = edit { it[Keys.crossfade] = seconds }
+    suspend fun setSkipSilence(value: Boolean) = edit { it[Keys.skipSilence] = value }
+    suspend fun setSpatialAudio(value: Boolean) = edit { it[Keys.spatialAudio] = value }
+    suspend fun setPlaybackSpeed(value: Float) = edit { it[Keys.playbackSpeed] = value }
     suspend fun setNormalize(value: Boolean) = edit { it[Keys.normalize] = value }
     suspend fun setWifiOnlyDownloads(value: Boolean) = edit { it[Keys.wifiOnly] = value }
     suspend fun setMobileDownloads(value: Boolean) = edit { it[Keys.mobileDownloads] = value }
@@ -142,6 +171,9 @@ class SettingsStore(private val context: Context) {
     suspend fun setFmaApiKey(value: String) = edit { it[Keys.fmaKey] = value }
     suspend fun setAutoDownloadFavorites(value: Boolean) = edit { it[Keys.autoDownloadFav] = value }
     suspend fun setReplayGainTarget(value: Int) = edit { it[Keys.replayGain] = value }
+    suspend fun setHeadphoneOptimization(value: Boolean) = edit { it[Keys.headphoneOpt] = value }
+    suspend fun setShowVisualizer(value: Boolean) = edit { it[Keys.showVisualizer] = value }
+    suspend fun setPreferUsbDac(value: Boolean) = edit { it[Keys.preferUsbDac] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }

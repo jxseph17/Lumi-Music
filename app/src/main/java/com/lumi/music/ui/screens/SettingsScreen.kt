@@ -74,6 +74,8 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
     val downloadedBytes by container.repository.downloadedBytes.collectAsStateWithLifecycle(initialValue = 0L)
     var cacheSize by remember { mutableStateOf(dirSize(context.cacheDir)) }
     var qualityMenu by remember { mutableStateOf(false) }
+    var downloadQualityMenu by remember { mutableStateOf(false) }
+    var cellularQualityMenu by remember { mutableStateOf(false) }
     var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
     var spotifyId by remember { mutableStateOf(settings.spotifyClientId) }
     var spotifySecret by remember { mutableStateOf(settings.spotifyClientSecret) }
@@ -220,6 +222,36 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                         }
                     }
                 }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { cellularQualityMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Calidad con datos móviles", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            qualityLabel(settings.audioQualityCellular),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = cellularQualityMenu, onDismissRequest = { cellularQualityMenu = false }) {
+                            listOf("auto", "high", "data").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(qualityLabel(value)) },
+                                    onClick = {
+                                        cellularQualityMenu = false
+                                        scope.launch { container.settingsStore.setAudioQualityCellular(value) }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
                 SwitchRow(
                     title = "Reproducción automática",
                     subtitle = "Continúa con canciones similares al terminar la cola",
@@ -231,6 +263,29 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                     subtitle = "Gapless cuando el formato lo permite",
                     checked = settings.gapless,
                     onCheckedChange = { scope.launch { container.settingsStore.setGapless(it) } }
+                )
+                SwitchRow(
+                    title = "Saltar silencios",
+                    subtitle = "Recorta pausas largas entre pistas (como BitChord)",
+                    checked = settings.skipSilence,
+                    onCheckedChange = { scope.launch { container.settingsStore.setSkipSilence(it) } }
+                )
+                SwitchRow(
+                    title = "Audio espacial",
+                    subtitle = "Amplía el estéreo para audífonos",
+                    checked = settings.spatialAudio,
+                    onCheckedChange = { scope.launch { container.settingsStore.setSpatialAudio(it) } }
+                )
+                Text(
+                    "Velocidad: ${"%.2f".format(settings.playbackSpeed)}x",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                Slider(
+                    value = settings.playbackSpeed,
+                    onValueChange = { scope.launch { container.settingsStore.setPlaybackSpeed(it) } },
+                    valueRange = 0.5f..2.0f,
+                    steps = 6
                 )
                 Text(
                     "Crossfade: ${settings.crossfadeSeconds} s",
@@ -265,6 +320,24 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                     title = "Ecualizador y efectos",
                     subtitle = "5–10 bandas reales, graves, virtualizador y normalización"
                 ) { navController.navigate(Routes.EQUALIZER) }
+                SwitchRow(
+                    title = "Optimización para audífonos",
+                    subtitle = "Ajusta graves y espacialidad para auriculares",
+                    checked = settings.headphoneOptimization,
+                    onCheckedChange = { scope.launch { container.settingsStore.setHeadphoneOptimization(it) } }
+                )
+                SwitchRow(
+                    title = "Visualizador en portada",
+                    subtitle = "Muestra animación con el audio",
+                    checked = settings.showVisualizer,
+                    onCheckedChange = { scope.launch { container.settingsStore.setShowVisualizer(it) } }
+                )
+                SwitchRow(
+                    title = "Preferir DAC USB",
+                    subtitle = "Usa la salida USB cuando esté disponible",
+                    checked = settings.preferUsbDac,
+                    onCheckedChange = { scope.launch { container.settingsStore.setPreferUsbDac(it) } }
+                )
             }
         }
 
@@ -283,6 +356,36 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                     checked = settings.mobileDataDownloads,
                     onCheckedChange = { scope.launch { container.settingsStore.setMobileDownloads(it) } }
                 )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { downloadQualityMenu = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Calidad de descarga", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            settings.downloadQuality,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Box {
+                        Text("\u203A", style = MaterialTheme.typography.titleLarge)
+                        DropdownMenu(expanded = downloadQualityMenu, onDismissRequest = { downloadQualityMenu = false }) {
+                            listOf("low", "medium", "high").forEach { value ->
+                                DropdownMenuItem(
+                                    text = { Text(value) },
+                                    onClick = {
+                                        downloadQualityMenu = false
+                                        scope.launch { container.settingsStore.setDownloadQuality(value) }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
                 SettingsAction(
                     icon = Icons.Rounded.Download,
                     title = "Gestionar descargas",

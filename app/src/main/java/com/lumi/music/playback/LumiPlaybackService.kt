@@ -105,6 +105,8 @@ class LumiPlaybackService : MediaSessionService() {
                 settings = latest
                 PlaybackPrefs.showNotificationArtwork = latest.notificationArtwork
                 AudioEffects.apply(latest)
+                player.setSkipSilenceEnabled(latest.skipSilence)
+                player.setPlaybackSpeed(latest.playbackSpeed.coerceIn(0.5f, 2.0f))
                 player.pauseAtEndOfMediaItems = !latest.gapless
             }
         }

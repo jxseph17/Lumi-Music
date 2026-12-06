@@ -105,17 +105,28 @@ object AudioEffects {
             }.onFailure { Log.w(TAG, "eq apply failed: ${it.message}") }
         }
 
+        val headphoneOpt = settings.headphoneOptimization
+        val spatial = settings.spatialAudio
+        val bassStrength = when {
+            headphoneOpt && settings.bassBoost <= 0 -> 400
+            else -> settings.bassBoost
+        }
         bassBoost?.let { effect ->
             runCatching {
-                effect.enabled = settings.bassBoost > 0 && effect.strengthSupported
-                if (effect.strengthSupported) effect.setStrength(settings.bassBoost.toShort())
+                effect.enabled = (bassStrength > 0 || headphoneOpt) && effect.strengthSupported
+                if (effect.strengthSupported) effect.setStrength(bassStrength.coerceIn(0, 1000).toShort())
             }
         }
 
+        val virtStrength = when {
+            spatial && settings.virtualizer <= 0 -> 600
+            headphoneOpt && settings.virtualizer <= 0 -> 500
+            else -> settings.virtualizer
+        }
         virtualizer?.let { effect ->
             runCatching {
-                effect.enabled = settings.virtualizer > 0 && effect.strengthSupported
-                if (effect.strengthSupported) effect.setStrength(settings.virtualizer.toShort())
+                effect.enabled = (virtStrength > 0) && effect.strengthSupported
+                if (effect.strengthSupported) effect.setStrength(virtStrength.coerceIn(0, 1000).toShort())
             }
         }
 
