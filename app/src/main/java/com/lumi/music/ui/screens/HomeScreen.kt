@@ -17,22 +17,36 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +61,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import com.lumi.music.AppContainer
+import com.lumi.music.data.LumiSettings
 import com.lumi.music.domain.Artist
 import com.lumi.music.domain.RemotePlaylist
 import com.lumi.music.domain.Track
@@ -57,7 +72,11 @@ import com.lumi.music.ui.components.CoverImage
 import com.lumi.music.ui.components.ErrorState
 import com.lumi.music.ui.components.GlassCard
 import com.lumi.music.ui.components.HorizontalTrackRow
+import com.lumi.music.ui.components.LumiCard
+import com.lumi.music.ui.components.ProfileAvatar
 import com.lumi.music.ui.components.SectionHeader
+import com.lumi.music.ui.components.SettingsDivider
+import com.lumi.music.ui.components.SettingsRow
 import com.lumi.music.ui.components.greeting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -146,31 +165,31 @@ class HomeViewModel(private val repository: com.lumi.music.data.MusicRepository)
                     Mix(
                         "daily", "Mezcla diaria",
                         "Tendencias y tus favoritos",
-                        listOf(Color(0xFFFF2D87), Color(0xFF7A2FFF)),
+                        listOf(Color(0xFF2C2C2E), Color(0xFF0D0D0F)),
                         (favorites.value + daily).distinctBy { it.id }.take(30)
                     ),
                     Mix(
                         "discovery", "Descubrimiento semanal",
                         "Nuevos artistas para ti",
-                        listOf(Color(0xFF00D2FF), Color(0xFF3A7BD5)),
+                        listOf(Color(0xFF1F3B4D), Color(0xFF0D0D0F)),
                         result.trending.take(25)
                     ),
                     Mix(
                         "chill", "Modo chill",
                         "Baja revoluciones",
-                        listOf(Color(0xFF9D50BB), Color(0xFF6E48AA)),
+                        listOf(Color(0xFF3B2A4D), Color(0xFF0D0D0F)),
                         result.chill.take(25)
                     ),
                     Mix(
                         "party", "Fiesta",
                         "Sube la energía",
-                        listOf(Color(0xFFFF8008), Color(0xFFFF2D87)),
+                        listOf(Color(0xFF4D2A1F), Color(0xFF0D0D0F)),
                         result.party.take(25)
                     ),
                     Mix(
                         "focus", "Enfoque",
                         "Concentración profunda",
-                        listOf(Color(0xFF43C6AC), Color(0xFF191654)),
+                        listOf(Color(0xFF1F4D3B), Color(0xFF0D0D0F)),
                         result.focus.take(25)
                     )
                 ).filter { it.tracks.size > 1 }
@@ -188,6 +207,7 @@ class HomeViewModel(private val repository: com.lumi.music.data.MusicRepository)
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavHostController, container: AppContainer) {
     val viewModel: HomeViewModel = viewModel(
@@ -198,31 +218,50 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
     val totalMs by viewModel.totalMs.collectAsStateWithLifecycle()
     val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
     val favoriteIds by container.repository.favoritesIds.collectAsStateWithLifecycle(initialValue = emptySet())
+    val settings by container.settingsStore.settings.collectAsStateWithLifecycle(initialValue = LumiSettings())
+    val scope = rememberCoroutineScope()
+
+    var showProfile by remember { mutableStateOf(false) }
+    var renameOpen by remember { mutableStateOf(false) }
+    var draftName by remember { mutableStateOf(settings.profileName) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        contentPadding = PaddingValues(bottom = 28.dp)
     ) {
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                    .padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
+                        "Lumi Music",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
                         greeting(),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text("Lumi Music", style = MaterialTheme.typography.displaySmall)
                 }
                 IconButton(onClick = { viewModel.load() }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                    Icon(
+                        Icons.Rounded.Refresh,
+                        contentDescription = "Actualizar",
+                        tint = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
-                IconButton(onClick = { navController.navigate(Routes.SETTINGS) }) {
-                    Icon(Icons.Rounded.AccountCircle, contentDescription = "Perfil y ajustes")
+                Box(Modifier.padding(start = 2.dp, end = 2.dp)) {
+                    ProfileAvatar(
+                        name = settings.profileName,
+                        size = 40.dp,
+                        modifier = Modifier.clickable { showProfile = true }
+                    )
                 }
             }
         }
@@ -230,13 +269,13 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
         item {
             val continueTrack = recent.firstOrNull()
             if (continueTrack != null) {
-                GlassCard(
+                LumiCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
                 ) {
                     Row(
-                        Modifier
+                        modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
                                 PlayerConnection.playQueue(recent, 0)
@@ -245,13 +284,13 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CoverImage(continueTrack.artworkUri, Modifier.size(64.dp), corner = 16.dp)
+                        CoverImage(continueTrack.artworkUri, Modifier.size(56.dp), corner = 8.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Continuar escuchando",
+                                "CONTINUAR ESCUCHANDO",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 continueTrack.title,
@@ -261,22 +300,24 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
                             )
                             Text(
                                 continueTrack.artist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Box(
                             Modifier
-                                .size(44.dp)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(MaterialTheme.colorScheme.primary, Color(0xFFB39DFF))
-                                    ),
-                                    RoundedCornerShape(22.dp)
-                                ),
+                                .size(42.dp)
+                                .background(Color.White, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = "Reproducir", tint = Color.White)
+                            Icon(
+                                Icons.Rounded.PlayArrow,
+                                contentDescription = "Reproducir",
+                                tint = Color.Black,
+                                modifier = Modifier.size(26.dp)
+                            )
                         }
                     }
                 }
@@ -285,29 +326,51 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         if (totalMs > 0 || topArtists.isNotEmpty()) {
             item {
-                GlassCard(
+                LumiCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    onClick = { navController.navigate(Routes.STATS) }
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            "Tu Replay",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "${totalMs / 3_600_000} h escuchadas este año",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        val top = topArtists.firstOrNull()
-                        if (top != null) {
+                    Row(
+                        Modifier.padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
                             Text(
-                                "Artista más escuchado: ${top.artist}",
-                                style = MaterialTheme.typography.bodySmall,
+                                "TU REPLAY",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    "${totalMs / 3_600_000}",
+                                    style = MaterialTheme.typography.displayLarge,
+                                    color = Color.White
+                                )
+                                Text(
+                                    " horas este año",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 6.dp)
+                                )
+                            }
+                            topArtists.firstOrNull()?.let { top ->
+                                Text(
+                                    "Artista más escuchado: ${top.artist}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
+                        Icon(
+                            Icons.Rounded.BarChart,
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(28.dp)
+                        )
                     }
                 }
             }
@@ -318,51 +381,12 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
         }
 
         item {
-            SectionHeader(
-                title = "Géneros",
-                subtitle = "Reguetón, trap, pop, salsa y más"
-            )
+            SectionHeader(title = "Tus mezclas", subtitle = "Cambian con lo que escuchas")
         }
-
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(GENRES) { genre ->
-                    Box(
-                        modifier = Modifier
-                            .width(140.dp)
-                            .height(76.dp)
-                            .background(
-                                Brush.linearGradient(genre.colors),
-                                RoundedCornerShape(18.dp)
-                            )
-                            .clickable { navController.navigate(Routes.search(genre.query)) }
-                            .padding(14.dp),
-                        contentAlignment = Alignment.BottomStart
-                    ) {
-                        Text(
-                            genre.label,
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            SectionHeader(
-                title = "Hecho para ti",
-                subtitle = "Mezclas que cambian con tu escucha"
-            )
-        }
-
-        item {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 items(viewModel.mixes) { mix ->
                     MixCard(mix) {
@@ -378,11 +402,42 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
             }
         }
 
+        item {
+            SectionHeader(title = "Géneros")
+        }
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(GENRES) { genre ->
+                    Box(
+                        modifier = Modifier
+                            .width(112.dp)
+                            .height(62.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Brush.linearGradient(genre.colors))
+                            .clickable { navController.navigate(Routes.search(genre.query)) }
+                            .padding(12.dp),
+                        contentAlignment = Alignment.BottomStart
+                    ) {
+                        Text(
+                            genre.label,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
         if (recent.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = "Escuchado recientemente",
-                    actionLabel = "Biblioteca",
+                    actionLabel = "Ver todo",
                     onAction = { navController.navigate(Routes.LIBRARY) }
                 )
             }
@@ -400,7 +455,7 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
         if (favorites.isNotEmpty()) {
             item {
                 SectionHeader(
-                    title = "Tus canciones favoritas",
+                    title = "Tus favoritas",
                     actionLabel = "Ver todo",
                     onAction = { navController.navigate(Routes.LIBRARY) }
                 )
@@ -418,7 +473,7 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         item {
             SectionHeader(
-                title = "Recomendado para ti",
+                title = "Para ti",
                 subtitle = "Según lo que estás escuchando",
                 actionLabel = "Explorar",
                 onAction = { navController.navigate(Routes.search()) }
@@ -448,30 +503,31 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         if (viewModel.playlists.isNotEmpty()) {
             item {
-                SectionHeader(title = "Álbumes y listas populares")
+                SectionHeader(title = "Álbumes y listas")
             }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(viewModel.playlists) { playlist ->
                         Column(
                             Modifier
                                 .width(140.dp)
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { navController.navigate(Routes.remote(playlist.id)) }
                         ) {
-                            CoverImage(playlist.artworkUri, Modifier.size(140.dp), corner = 18.dp)
-                            Spacer(Modifier.height(6.dp))
+                            CoverImage(playlist.artworkUri, Modifier.size(140.dp), corner = 8.dp)
+                            Spacer(Modifier.height(7.dp))
                             Text(
                                 playlist.name,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleSmall
                             )
                             Text(
                                 "${playlist.trackCount} canciones",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -482,7 +538,7 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         if (viewModel.artists.isNotEmpty()) {
             item {
-                SectionHeader(title = "Artistas recomendados")
+                SectionHeader(title = "Artistas")
             }
             item {
                 LazyRow(
@@ -492,21 +548,21 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
                     items(viewModel.artists) { artist ->
                         Column(
                             Modifier
-                                .width(92.dp)
+                                .width(88.dp)
                                 .clickable { navController.navigate(Routes.artist(artist.id)) },
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             CoverImage(
                                 artist.imageUrl,
-                                Modifier.size(88.dp),
-                                corner = 44.dp
+                                Modifier.size(82.dp),
+                                corner = 41.dp
                             )
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(7.dp))
                             Text(
                                 artist.name,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -516,12 +572,128 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 
         item {
             Text(
-                "Catálogo: Audius + Deezer (previews comerciales). Añade claves de Jamendo/Spotify en Ajustes para más música.",
-                style = MaterialTheme.typography.labelSmall,
+                "Catálogo: Audius y Deezer (previews). Añade claves de Jamendo, Spotify, SoundCloud o FMA en Ajustes.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(20.dp)
             )
         }
+    }
+
+    if (showProfile) {
+        ModalBottomSheet(
+            onDismissRequest = { showProfile = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ProfileAvatar(settings.profileName, size = 54.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(settings.profileName, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "Perfil local de este dispositivo",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = {
+                        draftName = settings.profileName
+                        renameOpen = true
+                    }) {
+                        Icon(
+                            Icons.Rounded.Edit,
+                            contentDescription = "Cambiar nombre",
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Settings,
+                        title = "Ajustes",
+                        onClick = {
+                            showProfile = false
+                            navController.navigate(Routes.SETTINGS)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Headphones,
+                        title = "Cuenta y sincronización",
+                        subtitle = "Estado de Google y fuentes conectadas",
+                        onClick = {
+                            showProfile = false
+                            navController.navigate(Routes.settingsSection("account"))
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.BarChart,
+                        title = "Tu Replay",
+                        onClick = {
+                            showProfile = false
+                            navController.navigate(Routes.STATS)
+                        }
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.Download,
+                        title = "Descargas",
+                        onClick = {
+                            showProfile = false
+                            navController.navigate(Routes.DOWNLOADS)
+                        }
+                    )
+                }
+                Text(
+                    "Lumi Music 1.0.0 · Audius, Deezer, Internet Archive, Radio Browser y LRCLIB",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp)
+                )
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+    if (renameOpen) {
+        AlertDialog(
+            onDismissRequest = { renameOpen = false },
+            title = { Text("Nombre del perfil") },
+            text = {
+                OutlinedTextField(
+                    value = draftName,
+                    onValueChange = { draftName = it.take(24) },
+                    singleLine = true,
+                    label = { Text("Nombre") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = draftName.trim().ifBlank { "Invitado" }
+                    scope.launch { container.settingsStore.setProfileName(name) }
+                    renameOpen = false
+                }) { Text("Guardar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameOpen = false }) { Text("Cancelar") }
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
     }
 }
 
@@ -529,34 +701,36 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
 private fun MixCard(mix: Mix, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .width(170.dp)
-            .height(150.dp)
-            .background(
-                Brush.linearGradient(mix.colors + Color(0xFF0B0810)),
-                RoundedCornerShape(22.dp)
-            )
+            .width(156.dp)
+            .height(156.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Brush.linearGradient(mix.colors))
             .clickable(onClick = onClick)
             .padding(14.dp)
     ) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+        Icon(
+            Icons.Rounded.Headphones,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.16f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(46.dp)
+        )
+        Column(Modifier.align(Alignment.BottomStart)) {
             Text(
                 mix.title,
                 color = Color.White,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.W700,
                 fontSize = 17.sp,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 mix.subtitle,
-                color = Color.White.copy(alpha = 0.75f),
-                fontSize = 11.sp,
-                maxLines = 2
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "${mix.tracks.size} canciones",
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 10.sp
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -566,9 +740,9 @@ private fun MixCard(mix: Mix, onClick: () -> Unit) {
 private fun SkeletonCard() {
     Box(
         Modifier
-            .width(170.dp)
-            .height(150.dp)
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(22.dp))
+            .width(156.dp)
+            .height(156.dp)
+            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
     )
 }
 
@@ -580,6 +754,6 @@ private fun LoadingRow() {
             .padding(vertical = 24.dp),
         horizontalArrangement = Arrangement.Center
     ) {
-        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        CircularProgressIndicator(color = Color.White)
     }
 }

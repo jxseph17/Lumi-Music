@@ -61,7 +61,8 @@ data class LumiSettings(
     val losslessPreferred: Boolean = false,
     val lyricSource: String = "lrclib",
     val blockedTracks: String = "",
-    val cacheLimitMb: Int = 512
+    val cacheLimitMb: Int = 512,
+    val profileName: String = "Invitado"
 ) {
     val eqBandLevels: List<Int>
         get() = eqBands.split(",").mapNotNull { it.trim().toIntOrNull() }
@@ -115,6 +116,7 @@ class SettingsStore(private val context: Context) {
         val lyricSource = stringPreferencesKey("lyric_source")
         val blocked = stringPreferencesKey("blocked_tracks")
         val cacheLimit = intPreferencesKey("cache_limit_mb")
+        val profileName = stringPreferencesKey("profile_name")
     }
 
     val settings: Flow<LumiSettings> = context.lumiDataStore.data.map { p ->
@@ -163,7 +165,8 @@ class SettingsStore(private val context: Context) {
             losslessPreferred = p[Keys.lossless] ?: false,
             lyricSource = p[Keys.lyricSource] ?: "lrclib",
             blockedTracks = p[Keys.blocked] ?: "",
-            cacheLimitMb = p[Keys.cacheLimit] ?: 512
+            cacheLimitMb = p[Keys.cacheLimit] ?: 512,
+            profileName = p[Keys.profileName] ?: "Invitado"
         )
     }
 
@@ -214,6 +217,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setLyricSource(value: String) = edit { it[Keys.lyricSource] = value }
     suspend fun setBlockedTracks(value: String) = edit { it[Keys.blocked] = value }
     suspend fun setCacheLimitMb(value: Int) = edit { it[Keys.cacheLimit] = value }
+    suspend fun setProfileName(value: String) = edit { it[Keys.profileName] = value }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.lumiDataStore.edit { block(it) }

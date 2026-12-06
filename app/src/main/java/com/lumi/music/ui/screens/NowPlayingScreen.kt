@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -72,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.Brush
@@ -100,6 +103,8 @@ import com.lumi.music.ui.Routes
 import com.lumi.music.ui.components.AddToPlaylistDialog
 import com.lumi.music.ui.components.CoverImage
 import com.lumi.music.ui.components.GlassCard
+import com.lumi.music.ui.components.GlassIconButton
+import com.lumi.music.ui.components.LumiSlider
 import com.lumi.music.ui.components.formatDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -247,9 +252,12 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                     .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Volver")
-                }
+                GlassIconButton(
+                    icon = Icons.Rounded.ArrowBackIosNew,
+                    contentDescription = "Volver",
+                    onClick = { navController.popBackStack() },
+                    iconSize = 18.dp
+                )
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         "REPRODUCIENDO",
@@ -273,9 +281,12 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                     )
                 }
                 Box {
-                    IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = "Más opciones")
-                    }
+                    GlassIconButton(
+                        icon = Icons.Rounded.MoreVert,
+                        contentDescription = "Más opciones",
+                        onClick = { showMenu = true },
+                        iconSize = 20.dp
+                    )
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         if (track != null) {
                             DropdownMenuItem(
@@ -361,11 +372,13 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
             Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
                     .fillMaxWidth()
-                    .aspectRatio(1f)
+                    .widthIn(max = 420.dp)
+                    .aspectRatio(3f / 4f)
                     .scale(artworkScale)
             ) {
-                CoverImage(track.artworkUri, Modifier.fillMaxSize(), corner = 28.dp)
+                CoverImage(track.artworkUri, Modifier.fillMaxSize(), corner = 8.dp)
             }
 
             Spacer(Modifier.height(22.dp))
@@ -397,7 +410,7 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
             Spacer(Modifier.height(10.dp))
             val duration = if (state.durationMs > 0) state.durationMs else track.durationMs
             val sliderValue = draggingPosition ?: state.positionMs.toFloat()
-            Slider(
+            LumiSlider(
                 value = sliderValue.coerceIn(0f, duration.coerceAtLeast(1L).toFloat()),
                 onValueChange = { draggingPosition = it },
                 onValueChangeFinished = {
@@ -429,7 +442,7 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                     Icon(
                         Icons.Rounded.Shuffle,
                         contentDescription = "Aleatorio",
-                        tint = if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (state.shuffle) Color.White else Color.White.copy(alpha = 0.5f)
                     )
                 }
                 IconButton(onClick = { PlayerConnection.previous() }, modifier = Modifier.size(52.dp)) {
@@ -437,21 +450,16 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                 }
                 Box(
                     modifier = Modifier
-                        .size(76.dp)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(MaterialTheme.colorScheme.primary, Color(0xFFB39DFF))
-                            ),
-                            CircleShape
-                        )
+                        .size(72.dp)
+                        .background(Color.White, CircleShape)
                         .clickable { PlayerConnection.togglePlayPause() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
-                        tint = Color.White,
-                        modifier = Modifier.size(42.dp)
+                        tint = Color.Black,
+                        modifier = Modifier.size(38.dp)
                     )
                 }
                 IconButton(onClick = { PlayerConnection.next() }, modifier = Modifier.size(52.dp)) {
@@ -462,7 +470,7 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                         if (state.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                         contentDescription = "Repetir",
                         tint = if (state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF)
-                            MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            Color.White else Color.White.copy(alpha = 0.5f)
                     )
                 }
             }
@@ -530,7 +538,7 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                         Spacer(Modifier.weight(1f))
                         Text("${(volume * 100 / volumeMax.coerceAtLeast(1))}%", style = MaterialTheme.typography.bodySmall)
                     }
-                    Slider(
+                    LumiSlider(
                         value = volume.toFloat(),
                         onValueChange = {
                             volume = it.toInt()
@@ -741,14 +749,29 @@ private fun QuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .scale(scale)
+            .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(6.dp)
+            .padding(4.dp)
     ) {
-        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .border(0.5.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Spacer(Modifier.height(5.dp))
         Text(
             label,
-            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )

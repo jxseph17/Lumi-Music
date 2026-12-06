@@ -2,7 +2,6 @@ package com.lumi.music.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,9 +30,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -50,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -64,41 +61,40 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.lumi.music.domain.Track
-import com.lumi.music.playback.PlayerUiState
-import com.lumi.music.ui.theme.SoftViolet
+import com.lumi.music.ui.theme.CyanAccent
 
 @Composable
 fun LumiBackground(
     amoled: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val base = if (amoled) Color.Black else Color(0xFF07060A)
+    val base = if (amoled) Color.Black else Color(0xFF050506)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(base)
     ) {
-        // Liquid-glass ambience: blurred accent blobs behind the content.
+        // Lumi's own cyan, kept to a faint glow so the pages stay BitChord-black.
         Box(
             Modifier
-                .size(300.dp)
-                .offset(x = (-90).dp, y = (-40).dp)
-                .blur(90.dp)
+                .size(280.dp)
+                .offset(x = (-110).dp, y = (-90).dp)
+                .blur(110.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), Color.Transparent)
+                        listOf(CyanAccent.copy(alpha = 0.10f), Color.Transparent)
                     )
                 )
         )
         Box(
             Modifier
-                .size(280.dp)
+                .size(240.dp)
                 .align(Alignment.CenterEnd)
-                .offset(x = 100.dp, y = (-80).dp)
-                .blur(100.dp)
+                .offset(x = 110.dp, y = (-40).dp)
+                .blur(120.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(SoftViolet.copy(alpha = 0.22f), Color.Transparent)
+                        listOf(Color(0xFF3B1E5A).copy(alpha = 0.18f), Color.Transparent)
                     )
                 )
         )
@@ -106,28 +102,26 @@ fun LumiBackground(
     }
 }
 
+/** Alias kept for the screens that already build on the old glass card. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(14.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.99f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 700f),
+        label = "glassScale"
+    )
     var base = modifier
+        .scale(scale)
         .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.025f))
-            )
-        )
-        .border(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.04f))
-            ),
-            shape = shape
-        )
+        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .border(0.5.dp, Color.White.copy(alpha = 0.06f), shape)
     if (onClick != null) {
         base = base.clickable(interactionSource = interaction, indication = null, onClick = onClick)
     }
@@ -138,7 +132,7 @@ fun GlassCard(
 fun CoverImage(
     url: String?,
     modifier: Modifier = Modifier,
-    corner: Dp = 16.dp,
+    corner: Dp = 8.dp,
     contentScale: ContentScale = ContentScale.Crop
 ) {
     Box(
@@ -146,9 +140,10 @@ fun CoverImage(
             .clip(RoundedCornerShape(corner))
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF2B1A35), Color(0xFF15101C))
+                    listOf(Color(0xFF232326), Color(0xFF121214))
                 )
-            ),
+            )
+            .border(0.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(corner)),
         contentAlignment = Alignment.Center
     ) {
         if (!url.isNullOrBlank()) {
@@ -175,8 +170,8 @@ private fun CoverFallback() {
         Icon(
             Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
-            modifier = Modifier.size(30.dp)
+            tint = Color.White.copy(alpha = 0.30f),
+            modifier = Modifier.size(28.dp)
         )
     }
 }
@@ -191,7 +186,7 @@ fun SectionHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -199,15 +194,21 @@ fun SectionHeader(
             if (subtitle != null) {
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) {
-                Text(actionLabel, color = MaterialTheme.colorScheme.primary)
-            }
+            Text(
+                actionLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
         }
     }
 }
@@ -220,7 +221,7 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    GlassCard(
+    LumiCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -231,17 +232,17 @@ fun EmptyState(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(34.dp))
             Spacer(Modifier.height(10.dp))
             Text(title, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
                 message,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 GradientButton(actionLabel, onClick = onAction)
             }
         }
@@ -250,7 +251,7 @@ fun EmptyState(
 
 @Composable
 fun ErrorState(message: String, onRetry: () -> Unit) {
-    GlassCard(
+    LumiCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -264,15 +265,16 @@ fun ErrorState(message: String, onRetry: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 message,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             GradientButton("Reintentar", onClick = onRetry)
         }
     }
 }
 
+/** BitChord's filled action: a white pill with black type. */
 @Composable
 fun GradientButton(
     label: String,
@@ -280,11 +282,10 @@ fun GradientButton(
     icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
-    val primary = MaterialTheme.colorScheme.primary
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
+        targetValue = if (pressed) 0.95f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 900f),
         label = "btnScale"
     )
@@ -292,17 +293,17 @@ fun GradientButton(
         modifier = modifier
             .scale(scale)
             .clip(CircleShape)
-            .background(Brush.horizontalGradient(listOf(primary, SoftViolet)))
+            .background(Color.White)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Icon(icon, null, tint = Color.Black, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
         }
-        Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(label, color = Color.Black, fontWeight = FontWeight.W600, fontSize = 14.sp)
     }
 }
 
@@ -339,48 +340,61 @@ fun TrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CoverImage(track.artworkUri, Modifier.size(52.dp), corner = 12.dp)
+        CoverImage(track.artworkUri, Modifier.size(50.dp), corner = 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = if (isPlaying) Color.White else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 subtitle ?: listOfNotNull(track.artist, track.album).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (isPlaying) {
+            Icon(
+                Icons.Rounded.MusicNote,
+                contentDescription = "Sonando",
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
             )
         }
         if (isFavorite) {
             Icon(
                 Icons.Rounded.MusicNote,
                 contentDescription = "Favorito",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.size(16.dp)
             )
         }
         if (trailing != null) trailing()
         if (actions.hasActions) {
             Box {
-                IconButton(onClick = { menuOpen = true }) {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(38.dp)) {
                     Icon(
                         Icons.Rounded.MoreVert,
                         contentDescription = "Opciones",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ) {
                     actions.onFavorite?.let {
                         DropdownMenuItem(
                             text = { Text(if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos") },
@@ -417,77 +431,6 @@ fun TrackRow(
 }
 
 @Composable
-fun MiniPlayer(
-    state: PlayerUiState,
-    onOpen: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val track = state.current ?: return
-    val progress by animateFloatAsState(
-        targetValue = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
-        label = "miniProgress"
-    )
-    GlassCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        onClick = onOpen
-    ) {
-        Column {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(Color.White.copy(alpha = 0.08f))
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(progress)
-                        .height(2.dp)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
-            Row(
-                Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CoverImage(track.artworkUri, Modifier.size(44.dp), corner = 10.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        track.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        track.artist,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = onPlayPause) {
-                    Icon(
-                        if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pausar" else "Reproducir",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                IconButton(onClick = onNext) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Siguiente")
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun HorizontalTrackRow(
     tracks: List<Track>,
     onTrackClick: (Int) -> Unit,
@@ -496,7 +439,7 @@ fun HorizontalTrackRow(
     if (tracks.isEmpty()) {
         Text(
             emptyText,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
         )
@@ -504,28 +447,29 @@ fun HorizontalTrackRow(
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         items(tracks) { track ->
             val index = tracks.indexOf(track)
             Column(
                 Modifier
-                    .width(130.dp)
+                    .width(132.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable { onTrackClick(index) }
             ) {
-                CoverImage(track.artworkUri, Modifier.size(130.dp), corner = 18.dp)
-                Spacer(Modifier.height(6.dp))
+                CoverImage(track.artworkUri, Modifier.size(132.dp), corner = 8.dp)
+                Spacer(Modifier.height(7.dp))
                 Text(
                     track.title,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     track.artist,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

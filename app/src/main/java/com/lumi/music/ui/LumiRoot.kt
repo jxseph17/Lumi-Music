@@ -9,24 +9,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -40,8 +36,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.lumi.music.AppContainer
 import com.lumi.music.playback.PlayerConnection
+import com.lumi.music.ui.components.FloatingTabBar
 import com.lumi.music.ui.components.LumiBackground
-import com.lumi.music.ui.components.MiniPlayer
+import com.lumi.music.ui.components.LumiTab
+import com.lumi.music.ui.components.MiniPlayerBar
 import com.lumi.music.ui.screens.ArtistScreen
 import com.lumi.music.ui.screens.DownloadsScreen
 import com.lumi.music.ui.screens.EqualizerScreen
@@ -63,6 +61,7 @@ object Routes {
     const val SEARCH = "search?q={q}"
     const val LIBRARY = "library"
     const val SETTINGS = "settings"
+    const val SETTINGS_SECTION = "settings/{section}"
     const val PLAYER = "player"
     const val PLAYLIST = "playlist/{id}"
     const val ARTIST = "artist/{id}"
@@ -74,15 +73,10 @@ object Routes {
     fun playlist(id: Long) = "playlist/$id"
     fun artist(id: String) = "artist/$id"
     fun remote(id: String) = "remote/$id"
+    fun settingsSection(section: String) = "settings/$section"
     fun search(query: String? = null) =
         if (query.isNullOrBlank()) "search?q=" else "search?q=${java.net.URLEncoder.encode(query, "UTF-8")}"
 }
-
-private data class MainDestination(
-    val route: String,
-    val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
-)
 
 @Composable
 fun LumiRoot(container: AppContainer) {
@@ -124,65 +118,64 @@ fun LumiRoot(container: AppContainer) {
 
     val showChrome = currentRoute != Routes.PLAYER
     val destinations = listOf(
-        MainDestination(Routes.HOME, "Inicio", Icons.Rounded.Home),
-        MainDestination(Routes.EXPLORE, "Explorar", Icons.Rounded.Explore),
-        MainDestination(Routes.RADIO, "Radio", Icons.Rounded.Radio),
-        MainDestination(Routes.LIBRARY, "Biblioteca", Icons.Rounded.LibraryMusic),
-        MainDestination(Routes.SEARCH, "Buscar", Icons.Rounded.Search)
+        LumiTab("Inicio", Icons.Rounded.Home),
+        LumiTab("Explorar", Icons.Rounded.Explore),
+        LumiTab("Radio", Icons.Rounded.Radio),
+        LumiTab("Biblioteca", Icons.Rounded.LibraryMusic),
+        LumiTab("Buscar", Icons.Rounded.Search)
     )
+    val mainRoutes = listOf(
+        Routes.HOME, Routes.EXPLORE, Routes.RADIO, Routes.LIBRARY, Routes.SEARCH
+    )
+    val selectedTab = mainRoutes.indexOf(currentRoute ?: Routes.HOME).coerceAtLeast(0)
 
     LumiBackground {
-        Scaffold(
-            containerColor = Color.Transparent,
-            bottomBar = {
-                if (showChrome) {
-                    Column {
-                        if (playerState.current != null) {
-                            MiniPlayer(
-                                state = playerState,
-                                onOpen = { navController.navigate(Routes.PLAYER) },
-                                onPlayPause = { PlayerConnection.togglePlayPause() },
-                                onNext = { PlayerConnection.next() }
-                            )
-                        }
-                        NavigationBar(
-                            containerColor = Color(0xF20B0910),
-                            tonalElevation = 0.dp
-                        ) {
-                            destinations.forEach { destination ->
-                                NavigationBarItem(
-                                    selected = currentRoute == destination.route,
-                                    onClick = {
-                                        if (currentRoute != destination.route) {
-                                            navController.navigate(destination.route) {
-                                                popUpTo(Routes.HOME) { saveState = true }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        }
-                                    },
-                                    icon = { Icon(destination.icon, contentDescription = destination.label) },
-                                    label = { Text(destination.label) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = Color.White,
-                                        selectedTextColor = Color.White,
-                                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                        unselectedIconColor = Color(0xFF8B8496),
-                                        unselectedTextColor = Color(0xFF8B8496)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        ) { padding ->
+        Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(if (showChrome) padding else androidx.compose.foundation.layout.PaddingValues(0.dp))
+                    .then(if (showChrome) Modifier.statusBarsPadding() else Modifier)
+                    .padding(
+                        bottom = when {
+                            !showChrome -> 0.dp
+                            playerState.current != null -> 160.dp
+                            else -> 96.dp
+                        }
+                    )
             ) {
                 LumiNavHost(navController, container)
+            }
+
+            if (showChrome) {
+                Column(Modifier.align(Alignment.BottomCenter)) {
+                    val current = playerState.current
+                    if (current != null) {
+                        MiniPlayerBar(
+                            title = current.title,
+                            artist = current.artist,
+                            artworkUri = current.artworkUri,
+                            isPlaying = playerState.isPlaying,
+                            onOpen = { navController.navigate(Routes.PLAYER) },
+                            onPlayPause = { PlayerConnection.togglePlayPause() },
+                            onNext = { PlayerConnection.next() },
+                            onPrevious = { PlayerConnection.previous() }
+                        )
+                    }
+                    FloatingTabBar(
+                        tabs = destinations,
+                        selectedIndex = selectedTab,
+                        onTabSelected = { index ->
+                            val route = mainRoutes[index]
+                            if (currentRoute != route) {
+                                navController.navigate(route) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -209,6 +202,19 @@ private fun LumiNavHost(navController: NavHostController, container: AppContaine
         }
         composable(Routes.LIBRARY) { LibraryScreen(navController, container) }
         composable(Routes.SETTINGS) { SettingsScreen(navController, container) }
+        composable(
+            Routes.SETTINGS_SECTION,
+            arguments = listOf(androidx.navigation.navArgument("section") {
+                type = androidx.navigation.NavType.StringType
+                defaultValue = "account"
+            })
+        ) { entry ->
+            SettingsScreen(
+                navController,
+                container,
+                section = entry.arguments?.getString("section")
+            )
+        }
         composable(Routes.PLAYER) { NowPlayingScreen(navController, container) }
         composable(Routes.PLAYLIST) { entry ->
             PlaylistScreen(navController, container, entry.arguments?.getString("id")?.toLongOrNull() ?: 0L)
