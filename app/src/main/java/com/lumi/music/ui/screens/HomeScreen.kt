@@ -106,7 +106,7 @@ class HomeViewModel(private val repository: com.lumi.music.data.MusicRepository)
             error = null
             val result = runCatching {
                 coroutineScope {
-                    val trend = async(Dispatchers.IO) { (repository.catalog.trending(limit = 20) + repository.catalog.deezerTrending()).distinctBy { it.id } }
+                    val trend = async(Dispatchers.IO) { (repository.catalog.trending(limit = 15) + repository.catalog.deezerTrending() + repository.catalog.archiveTrending() + repository.catalog.radioTop()).distinctBy { it.id } }
                     val lists = async(Dispatchers.IO) { repository.catalog.trendingPlaylists() }
                     val chill = async(Dispatchers.IO) { repository.catalog.moodTracks("chill") }
                     val party = async(Dispatchers.IO) { repository.catalog.moodTracks("party") }

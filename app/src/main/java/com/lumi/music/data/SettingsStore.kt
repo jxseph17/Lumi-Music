@@ -40,6 +40,8 @@ data class LumiSettings(
     val jamendoClientId: String = "",
     val spotifyClientId: String = "",
     val spotifyClientSecret: String = "",
+    val soundcloudClientId: String = "",
+    val fmaApiKey: String = "",
     val autoDownloadFavorites: Boolean = false,
     val replayGainTarget: Int = 0
 ) {
@@ -73,6 +75,8 @@ class SettingsStore(private val context: Context) {
         val jamendo = stringPreferencesKey("jamendo_client_id")
         val spotifyId = stringPreferencesKey("spotify_client_id")
         val spotifySecret = stringPreferencesKey("spotify_client_secret")
+        val soundcloudId = stringPreferencesKey("soundcloud_client_id")
+        val fmaKey = stringPreferencesKey("fma_api_key")
         val autoDownloadFav = booleanPreferencesKey("auto_download_favorites")
         val replayGain = intPreferencesKey("replay_gain")
     }
@@ -102,6 +106,8 @@ class SettingsStore(private val context: Context) {
             jamendoClientId = p[Keys.jamendo] ?: "",
             spotifyClientId = p[Keys.spotifyId] ?: "",
             spotifyClientSecret = p[Keys.spotifySecret] ?: "",
+            soundcloudClientId = p[Keys.soundcloudId] ?: "",
+            fmaApiKey = p[Keys.fmaKey] ?: "",
             autoDownloadFavorites = p[Keys.autoDownloadFav] ?: false,
             replayGainTarget = p[Keys.replayGain] ?: 0
         )
@@ -132,6 +138,8 @@ class SettingsStore(private val context: Context) {
     suspend fun setJamendoClientId(value: String) = edit { it[Keys.jamendo] = value }
     suspend fun setSpotifyClientId(value: String) = edit { it[Keys.spotifyId] = value }
     suspend fun setSpotifyClientSecret(value: String) = edit { it[Keys.spotifySecret] = value }
+    suspend fun setSoundcloudClientId(value: String) = edit { it[Keys.soundcloudId] = value }
+    suspend fun setFmaApiKey(value: String) = edit { it[Keys.fmaKey] = value }
     suspend fun setAutoDownloadFavorites(value: Boolean) = edit { it[Keys.autoDownloadFav] = value }
     suspend fun setReplayGainTarget(value: Int) = edit { it[Keys.replayGain] = value }
 

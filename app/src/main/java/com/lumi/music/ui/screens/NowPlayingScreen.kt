@@ -261,6 +261,10 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                             "JAMENDO" -> "Jamendo · licencia libre"
                             "DEEZER" -> "Deezer · preview 30s"
                             "SPOTIFY" -> "Spotify · preview 30s"
+                            "SOUNDCLOUD" -> "SoundCloud"
+                            "ARCHIVE" -> "Internet Archive · dominio público"
+                            "FREEMUSIC" -> "Free Music Archive · CC"
+                            "RADIO" -> "Radio en vivo"
                             else -> "Audius · catálogo abierto"
                         },
                         style = MaterialTheme.typography.bodySmall,

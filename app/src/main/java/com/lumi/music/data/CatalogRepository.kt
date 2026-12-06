@@ -20,6 +20,17 @@ import com.lumi.music.network.SpotifyApi
 import com.lumi.music.network.SpotifySearchResponse
 import com.lumi.music.network.SpotifyTokenApi
 import com.lumi.music.network.SpotifyTokenResponse
+import com.lumi.music.network.ArchiveApi
+import com.lumi.music.network.ArchiveDoc
+import com.lumi.music.network.ArchiveMetadata
+import com.lumi.music.network.FmaApi
+import com.lumi.music.network.FmaResponse
+import com.lumi.music.network.FmaTrackDto
+import com.lumi.music.network.RadioBrowserApi
+import com.lumi.music.network.RadioStationDto
+import com.lumi.music.network.SoundCloudApi
+import com.lumi.music.network.SoundCloudSearchResponse
+import com.lumi.music.network.SoundCloudTrackDto
 import com.lumi.music.network.SpotifyTrackDto
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -80,6 +91,10 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
         .client(spotifyClient)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build().create(SpotifyApi::class.java)
+    private val soundcloud: SoundCloudApi = retrofit("https://api-v2.soundcloud.com/").create(SoundCloudApi::class.java)
+    private val archive: ArchiveApi = retrofit("https://archive.org/").create(ArchiveApi::class.java)
+    private val fma: FmaApi = retrofit("https://freemusicarchive.org/api/").create(FmaApi::class.java)
+    private val radio: RadioBrowserApi = retrofit("https://de1.api.radio-browser.info/").create(RadioBrowserApi::class.java)
     private val lyricsApi: LyricsApi = retrofit("https://lrclib.net/").create(LyricsApi::class.java)
 
     // Spotify client-credentials token cache
@@ -273,6 +288,136 @@ class CatalogRepository(private val settingsStore: SettingsStore) {
             uri = previewUrl,
             source = TrackSource.SPOTIFY,
             genre = null
+        )
+    }
+
+    // ------------------------------------------------------------------ SoundCloud (opcional, client_id)
+
+    suspend fun soundcloudEnabled(): Boolean = settingsStore.current().soundcloudClientId.isNotBlank()
+
+    suspend fun soundcloudSearch(query: String): List<Track> {
+        val clientId = settingsStore.current().soundcloudClientId
+        if (clientId.isBlank()) return emptyList()
+        return runCatching {
+            soundcloud.search(query = query, clientId = clientId, limit = 30).collection.mapNotNull { it.toTrack(clientId) }
+        }.getOrElse { emptyList() }
+    }
+
+    private fun SoundCloudTrackDto.toTrack(clientId: String): Track? {
+        val streamUrl = media?.transcodings?.firstOrNull { it.format?.protocol == "progressive" }?.url
+            ?: media?.transcodings?.firstOrNull()?.url
+            ?: return null
+        val resolved = "$streamUrl?client_id=$clientId"
+        val art = artwork_url?.replace("large", "t500x500")
+        return Track(
+            id = "soundcloud:$id",
+            title = title.ifBlank { "Untitled" },
+            artist = user?.username?.ifBlank { "Unknown artist" } ?: "Unknown artist",
+            album = null,
+            durationMs = duration.toLong(),
+            artworkUri = art,
+            uri = resolved,
+            source = TrackSource.SOUNDCLOUD,
+            genre = null
+        )
+    }
+
+    // ------------------------------------------------------------------ Internet Archive (dominio público / CC, sin clave)
+
+    suspend fun archiveSearch(query: String): List<Track> = runCatching {
+        val docs = archive.search(q = "mediatype:audio AND ($query)", rows = 20).response?.docs ?: emptyList()
+        docs.mapNotNull { doc -> archiveTrack(doc) }
+    }.getOrElse { emptyList() }
+
+    private suspend fun archiveTrack(doc: ArchiveDoc): Track? {
+        return runCatching {
+            val meta = archive.metadata(doc.identifier)
+            val audioFile = meta.files.firstOrNull { f ->
+                val n = f.name.lowercase()
+                n.endsWith(".mp3") || n.endsWith(".ogg") || n.endsWith(".flac") || n.endsWith(".m4a")
+            } ?: return null
+            val title = meta.metadata?.title ?: doc.title ?: audioFile.name
+            val artist = meta.metadata?.creator ?: doc.creator ?: "Internet Archive"
+            Track(
+                id = "archive:${doc.identifier}/${audioFile.name}",
+                title = title,
+                artist = artist,
+                album = null,
+                durationMs = 0L,
+                artworkUri = "https://archive.org/services/img/${doc.identifier}",
+                uri = "https://archive.org/download/${doc.identifier}/${audioFile.name}",
+                source = TrackSource.ARCHIVE,
+                genre = null
+            )
+        }.getOrNull()
+    }
+
+    suspend fun archiveTrending(): List<Track> = runCatching {
+        val docs = archive.search(q = "mediatype:audio", rows = 20).response?.docs ?: emptyList()
+        docs.mapNotNull { archiveTrack(it) }
+    }.getOrElse { emptyList() }
+
+    // ------------------------------------------------------------------ Free Music Archive (CC, requiere api_key gratuita)
+
+    suspend fun fmaEnabled(): Boolean = settingsStore.current().fmaApiKey.isNotBlank()
+
+    suspend fun fmaSearch(query: String): List<Track> {
+        val key = settingsStore.current().fmaApiKey
+        if (key.isBlank()) return emptyList()
+        return runCatching {
+            fma.search(apiKey = key, title = query, limit = 30).dataset.mapNotNull { it.toTrack() }
+        }.getOrElse { emptyList() }
+    }
+
+    private fun FmaTrackDto.toTrack(): Track? {
+        val url = trackFile ?: track_url ?: return null
+        return Track(
+            id = "fma:$track_id",
+            title = track_title.ifBlank { "Untitled" },
+            artist = artist_name.ifBlank { "Unknown artist" },
+            album = album_title,
+            durationMs = parseDuration(track_duration),
+            artworkUri = track_image_file,
+            uri = url,
+            source = TrackSource.FREEMUSIC,
+            genre = null
+        )
+    }
+
+    private fun parseDuration(s: String?): Long {
+        if (s.isNullOrBlank()) return 0L
+        val parts = s.split(":")
+        return try {
+            when (parts.size) {
+                3 -> (parts[0].toLong() * 3600 + parts[1].toLong() * 60 + parts[2].toLong()) * 1000
+                2 -> (parts[0].toLong() * 60 + parts[1].toLong()) * 1000
+                else -> s.toLongOrNull()?.times(1000) ?: 0L
+            }
+        } catch (e: Exception) { 0L }
+    }
+
+    // ------------------------------------------------------------------ Radio Browser (emisoras en vivo, sin clave)
+
+    suspend fun radioTop(): List<Track> = runCatching {
+        radio.top().mapNotNull { it.toTrack() }
+    }.getOrElse { emptyList() }
+
+    suspend fun radioSearch(query: String): List<Track> = runCatching {
+        radio.byName(query).mapNotNull { it.toTrack() }
+    }.getOrElse { emptyList() }
+
+    private fun RadioStationDto.toTrack(): Track? {
+        val stream = url_resolved?.ifBlank { null } ?: url.ifBlank { null } ?: return null
+        return Track(
+            id = "radio:$stationuuid",
+            title = name.ifBlank { "Radio" },
+            artist = country?.let { "Radio · $it" } ?: "Radio",
+            album = null,
+            durationMs = 0L,
+            artworkUri = favicon?.ifBlank { null },
+            uri = stream,
+            source = TrackSource.RADIO,
+            genre = tags
         )
     }
 

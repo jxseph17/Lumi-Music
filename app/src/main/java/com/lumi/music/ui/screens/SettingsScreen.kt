@@ -77,6 +77,8 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
     var jamendoKey by remember { mutableStateOf(settings.jamendoClientId) }
     var spotifyId by remember { mutableStateOf(settings.spotifyClientId) }
     var spotifySecret by remember { mutableStateOf(settings.spotifyClientSecret) }
+    var soundcloudKey by remember { mutableStateOf(settings.soundcloudClientId) }
+    var fmaKey by remember { mutableStateOf(settings.fmaApiKey) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -457,6 +459,70 @@ fun SettingsScreen(navController: NavHostController, container: AppContainer) {
                         runCatching { context.startActivity(intent) }
                     }) { Text("Abrir portal") }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "SoundCloud (opcional): crea una app en soundcloud.com/you/apps y pega tu client_id para pistas con licencia (algunas completas).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = soundcloudKey,
+                    onValueChange = { soundcloudKey = it },
+                    label = { Text("SoundCloud client_id") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row {
+                    TextButton(onClick = {
+                        scope.launch {
+                            container.settingsStore.setSoundcloudClientId(soundcloudKey.trim())
+                            Toast.makeText(context, "Clave guardada", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Guardar") }
+                    TextButton(onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://soundcloud.com/you/apps")
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Abrir portal") }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Free Music Archive (opcional): crea una cuenta en freemusicarchive.org y pega tu api_key para música con licencia CC (pistas completas).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = fmaKey,
+                    onValueChange = { fmaKey = it },
+                    label = { Text("FMA api_key") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row {
+                    TextButton(onClick = {
+                        scope.launch {
+                            container.settingsStore.setFmaApiKey(fmaKey.trim())
+                            Toast.makeText(context, "Clave guardada", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("Guardar") }
+                    TextButton(onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://freemusicarchive.org/api")
+                        )
+                        runCatching { context.startActivity(intent) }
+                    }) { Text("Abrir portal") }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Internet Archive y Radio Browser: activos sin clave (dominio público / emisoras en vivo).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 

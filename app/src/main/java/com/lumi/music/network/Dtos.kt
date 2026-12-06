@@ -178,6 +178,113 @@ data class SpotifyImageDto(val url: String = "", val height: Int? = null, val wi
 data class SpotifyExternalUrls(val spotify: String? = null)
 
 @Serializable
+data class SoundCloudTrackDto(
+    val id: Long = 0,
+    val title: String = "",
+    val duration: Int = 0,
+    val permalink_url: String? = null,
+    val artwork_url: String? = null,
+    val user: SoundCloudUserDto? = null,
+    val media: SoundCloudMediaDto? = null,
+    val downloadable: Boolean = false,
+    val streamable: Boolean = false
+)
+
+@Serializable
+data class SoundCloudUserDto(val id: Long = 0, val username: String = "", val avatar_url: String? = null)
+
+@Serializable
+data class SoundCloudMediaDto(val transcodings: List<SoundCloudTranscodingDto> = emptyList())
+
+@Serializable
+data class SoundCloudTranscodingDto(
+    val url: String = "",
+    val preset: String? = null,
+    val format: SoundCloudFormatDto? = null
+)
+
+@Serializable
+data class SoundCloudFormatDto(val protocol: String? = null, val mime_type: String? = null)
+
+@Serializable
+data class SoundCloudSearchResponse(
+    val collection: List<SoundCloudTrackDto> = emptyList(),
+    val total_results: Int? = null,
+    val next_href: String? = null
+)
+
+@Serializable
+data class ArchiveSearchResponse(
+    val response: ArchiveResponse? = null
+)
+
+@Serializable
+data class ArchiveResponse(
+    val docs: List<ArchiveDoc> = emptyList(),
+    val numFound: Int = 0
+)
+
+@Serializable
+data class ArchiveDoc(
+    val identifier: String = "",
+    val title: String? = null,
+    val creator: String? = null,
+    val mediatype: String? = null,
+    val description: String? = null,
+    val date: String? = null
+)
+
+@Serializable
+data class ArchiveMetadata(
+    val files: List<ArchiveFile> = emptyList(),
+    val metadata: ArchiveMeta? = null
+)
+
+@Serializable
+data class ArchiveFile(
+    val name: String = "",
+    val format: String? = null,
+    val size: String? = null
+)
+
+@Serializable
+data class ArchiveMeta(
+    val title: String? = null,
+    val creator: String? = null
+)
+
+@Serializable
+data class FmaTrackDto(
+    val track_id: String = "",
+    val track_title: String = "",
+    val track_duration: String? = null,
+    val track_url: String? = null,
+    val track_image_file: String? = null,
+    val artist_name: String = "",
+    val album_title: String? = null,
+    @SerialName("track_file") val trackFile: String? = null
+)
+
+@Serializable
+data class FmaResponse(
+    val dataset: List<FmaTrackDto> = emptyList(),
+    val total: String? = null
+)
+
+@Serializable
+data class RadioStationDto(
+    val stationuuid: String = "",
+    val name: String = "",
+    val url: String = "",
+    val url_resolved: String? = null,
+    val favicon: String? = null,
+    val country: String? = null,
+    val tags: String? = null,
+    val codec: String? = null,
+    val bitrate: Int = 0
+)
+
+@Serializable
 data class LrcLibSearchResult(
     @SerialName("trackName") val trackName: String? = null,
     @SerialName("artistName") val artistName: String? = null,

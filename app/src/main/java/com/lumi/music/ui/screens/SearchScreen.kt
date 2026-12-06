@@ -169,8 +169,12 @@ class SearchViewModel(private val repository: com.lumi.music.data.MusicRepositor
             val jamendo = if (repository.catalog.jamendoEnabled()) repository.catalog.jamendoSearch(value) else emptyList()
             val deezer = repository.catalog.deezerSearch(value)
             val spotify = if (repository.catalog.spotifyEnabled()) repository.catalog.spotifySearch(value) else emptyList()
+            val soundcloud = if (repository.catalog.soundcloudEnabled()) repository.catalog.soundcloudSearch(value) else emptyList()
+            val archive = repository.catalog.archiveSearch(value)
+            val fma = if (repository.catalog.fmaEnabled()) repository.catalog.fmaSearch(value) else emptyList()
+            val radio = repository.catalog.radioSearch(value)
             SearchData(
-                tracks = (repository.searchLocal(value) + remote + jamendo + deezer + spotify).distinctBy { it.id },
+                tracks = (repository.searchLocal(value) + remote + jamendo + deezer + spotify + soundcloud + archive + fma + radio).distinctBy { it.id },
                 artists = repository.catalog.searchArtists(value),
                 playlists = repository.catalog.searchPlaylists(value)
             )

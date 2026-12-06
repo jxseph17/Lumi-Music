@@ -128,6 +128,46 @@ data class SpotifyAlbumsPage(
     val items: List<SpotifyAlbumDto> = emptyList()
 )
 
+interface SoundCloudApi {
+    @GET("search/tracks")
+    suspend fun search(
+        @Query("q") query: String,
+        @Query("client_id") clientId: String,
+        @Query("limit") limit: Int = 30
+    ): SoundCloudSearchResponse
+}
+
+interface ArchiveApi {
+    @GET("advancedsearch.php")
+    suspend fun search(
+        @Query("q") q: String,
+        @Query("fl[]") fields: List<String> = listOf("identifier", "title", "creator", "mediatype"),
+        @Query("rows") rows: Int = 20,
+        @Query("page") page: Int = 1,
+        @Query("output") output: String = "json"
+    ): ArchiveSearchResponse
+
+    @GET("metadata/{id}")
+    suspend fun metadata(@retrofit2.http.Path("id") id: String): ArchiveMetadata
+}
+
+interface FmaApi {
+    @GET("tracks/index.json")
+    suspend fun search(
+        @Query("api_key") apiKey: String,
+        @Query("track_title") title: String? = null,
+        @Query("limit") limit: Int = 30
+    ): FmaResponse
+}
+
+interface RadioBrowserApi {
+    @GET("json/stations/byname/{name}")
+    suspend fun byName(@retrofit2.http.Path("name") name: String): List<RadioStationDto>
+
+    @GET("json/stations/topvote/30")
+    suspend fun top(): List<RadioStationDto>
+}
+
 interface LyricsApi {
     @GET("api/get")
     suspend fun getLyrics(
