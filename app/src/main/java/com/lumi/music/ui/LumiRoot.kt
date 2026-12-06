@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,10 +45,12 @@ import com.lumi.music.ui.components.MiniPlayer
 import com.lumi.music.ui.screens.ArtistScreen
 import com.lumi.music.ui.screens.DownloadsScreen
 import com.lumi.music.ui.screens.EqualizerScreen
+import com.lumi.music.ui.screens.ExploreScreen
 import com.lumi.music.ui.screens.HomeScreen
 import com.lumi.music.ui.screens.LibraryScreen
 import com.lumi.music.ui.screens.NowPlayingScreen
 import com.lumi.music.ui.screens.PlaylistScreen
+import com.lumi.music.ui.screens.RadioScreen
 import com.lumi.music.ui.screens.RemotePlaylistScreen
 import com.lumi.music.ui.screens.SearchScreen
 import com.lumi.music.ui.screens.SettingsScreen
@@ -55,7 +58,9 @@ import com.lumi.music.ui.screens.StatsScreen
 
 object Routes {
     const val HOME = "home"
-    const val SEARCH = "search"
+    const val EXPLORE = "explore"
+    const val RADIO = "radio"
+    const val SEARCH = "search?q={q}"
     const val LIBRARY = "library"
     const val SETTINGS = "settings"
     const val PLAYER = "player"
@@ -69,6 +74,8 @@ object Routes {
     fun playlist(id: Long) = "playlist/$id"
     fun artist(id: String) = "artist/$id"
     fun remote(id: String) = "remote/$id"
+    fun search(query: String? = null) =
+        if (query.isNullOrBlank()) "search?q=" else "search?q=${java.net.URLEncoder.encode(query, "UTF-8")}"
 }
 
 private data class MainDestination(
@@ -118,9 +125,10 @@ fun LumiRoot(container: AppContainer) {
     val showChrome = currentRoute != Routes.PLAYER
     val destinations = listOf(
         MainDestination(Routes.HOME, "Inicio", Icons.Rounded.Home),
-        MainDestination(Routes.SEARCH, "Explorar", Icons.Rounded.Search),
+        MainDestination(Routes.EXPLORE, "Explorar", Icons.Rounded.Explore),
+        MainDestination(Routes.RADIO, "Radio", Icons.Rounded.Radio),
         MainDestination(Routes.LIBRARY, "Biblioteca", Icons.Rounded.LibraryMusic),
-        MainDestination(Routes.SETTINGS, "Ajustes", Icons.Rounded.Settings)
+        MainDestination(Routes.SEARCH, "Buscar", Icons.Rounded.Search)
     )
 
     LumiBackground {
@@ -184,7 +192,21 @@ fun LumiRoot(container: AppContainer) {
 private fun LumiNavHost(navController: NavHostController, container: AppContainer) {
     NavHost(navController = navController, startDestination = Routes.HOME) {
         composable(Routes.HOME) { HomeScreen(navController, container) }
-        composable(Routes.SEARCH) { SearchScreen(navController, container) }
+        composable(Routes.EXPLORE) { ExploreScreen(navController, container) }
+        composable(Routes.RADIO) { RadioScreen(navController, container) }
+        composable(
+            Routes.SEARCH,
+            arguments = listOf(androidx.navigation.navArgument("q") {
+                type = androidx.navigation.NavType.StringType
+                defaultValue = ""
+            })
+        ) { entry ->
+            SearchScreen(
+                navController,
+                container,
+                initialQuery = entry.arguments?.getString("q")?.takeIf { it.isNotBlank() }
+            )
+        }
         composable(Routes.LIBRARY) { LibraryScreen(navController, container) }
         composable(Routes.SETTINGS) { SettingsScreen(navController, container) }
         composable(Routes.PLAYER) { NowPlayingScreen(navController, container) }

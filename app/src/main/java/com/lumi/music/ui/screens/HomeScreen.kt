@@ -19,9 +19,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +51,7 @@ import com.lumi.music.domain.Artist
 import com.lumi.music.domain.RemotePlaylist
 import com.lumi.music.domain.Track
 import com.lumi.music.playback.PlayerConnection
+import com.lumi.music.ui.GENRES
 import com.lumi.music.ui.Routes
 import com.lumi.music.ui.components.CoverImage
 import com.lumi.music.ui.components.ErrorState
@@ -95,6 +96,11 @@ class HomeViewModel(private val repository: com.lumi.music.data.MusicRepository)
     val favorites = repository.favorites.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
+    val totalMs = repository.totalListenedMs.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L
+    )
+    val topArtists = repository.topArtists(System.currentTimeMillis() - 365L * 24 * 3_600_000)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         load()
@@ -189,6 +195,8 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
     )
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val totalMs by viewModel.totalMs.collectAsStateWithLifecycle()
+    val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
     val favoriteIds by container.repository.favoritesIds.collectAsStateWithLifecycle(initialValue = emptySet())
 
     LazyColumn(
@@ -210,11 +218,11 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
                     )
                     Text("Lumi Music", style = MaterialTheme.typography.displaySmall)
                 }
-                IconButton(onClick = { navController.navigate(Routes.SEARCH) }) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Buscar")
-                }
                 IconButton(onClick = { viewModel.load() }) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                }
+                IconButton(onClick = { navController.navigate(Routes.SETTINGS) }) {
+                    Icon(Icons.Rounded.AccountCircle, contentDescription = "Perfil y ajustes")
                 }
             }
         }
@@ -275,8 +283,73 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
             }
         }
 
+        if (totalMs > 0 || topArtists.isNotEmpty()) {
+            item {
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(
+                            "Tu Replay",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "${totalMs / 3_600_000} h escuchadas este año",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        val top = topArtists.firstOrNull()
+                        if (top != null) {
+                            Text(
+                                "Artista más escuchado: ${top.artist}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         if (viewModel.error != null) {
             item { ErrorState(viewModel.error!!) { viewModel.load() } }
+        }
+
+        item {
+            SectionHeader(
+                title = "Géneros",
+                subtitle = "Reguetón, trap, pop, salsa y más"
+            )
+        }
+
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(GENRES) { genre ->
+                    Box(
+                        modifier = Modifier
+                            .width(140.dp)
+                            .height(76.dp)
+                            .background(
+                                Brush.linearGradient(genre.colors),
+                                RoundedCornerShape(18.dp)
+                            )
+                            .clickable { navController.navigate(Routes.search(genre.query)) }
+                            .padding(14.dp),
+                        contentAlignment = Alignment.BottomStart
+                    ) {
+                        Text(
+                            genre.label,
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+                }
+            }
         }
 
         item {
@@ -348,7 +421,7 @@ fun HomeScreen(navController: NavHostController, container: AppContainer) {
                 title = "Recomendado para ti",
                 subtitle = "Según lo que estás escuchando",
                 actionLabel = "Explorar",
-                onAction = { navController.navigate(Routes.SEARCH) }
+                onAction = { navController.navigate(Routes.search()) }
             )
         }
         if (viewModel.loading && viewModel.trending.isEmpty()) {

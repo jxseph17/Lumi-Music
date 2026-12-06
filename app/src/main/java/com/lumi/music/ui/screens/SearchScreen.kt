@@ -60,6 +60,7 @@ import com.lumi.music.domain.RemotePlaylist
 import com.lumi.music.domain.Track
 import com.lumi.music.playback.PlayerConnection
 import com.lumi.music.ui.Routes
+import com.lumi.music.ui.GenreCard
 import com.lumi.music.ui.components.CoverImage
 import com.lumi.music.ui.components.EmptyState
 import com.lumi.music.ui.components.GlassCard
@@ -73,8 +74,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-data class GenreCard(val label: String, val apiGenre: String, val colors: List<Color>)
 
 class SearchViewModel(private val repository: com.lumi.music.data.MusicRepository) : ViewModel() {
 
@@ -104,20 +103,7 @@ class SearchViewModel(private val repository: com.lumi.music.data.MusicRepositor
 
     private var searchJob: Job? = null
 
-    val genres = listOf(
-        GenreCard("Reggaetón", "Latin", listOf(Color(0xFFFF4E8B), Color(0xFF7A2FFF))),
-        GenreCard("Trap", "Trap", listOf(Color(0xFF232526), Color(0xFF7F00FF))),
-        GenreCard("Rap", "Hip-Hop/Rap", listOf(Color(0xFFFF8008), Color(0xFF232526))),
-        GenreCard("Pop", "Pop", listOf(Color(0xFFFF2D87), Color(0xFFFF8A3D))),
-        GenreCard("Electrónica", "Electronic", listOf(Color(0xFF00D2FF), Color(0xFF3A7BD5))),
-        GenreCard("Rock", "Rock", listOf(Color(0xFFEB3349), Color(0xFF1B1B2F))),
-        GenreCard("Romántica", "R&B/Soul", listOf(Color(0xFF9D50BB), Color(0xFFE94057))),
-        GenreCard("Urbana", "Latin", listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
-        GenreCard("Salsa", "Latin", listOf(Color(0xFFFF512F), Color(0xFFDD2476))),
-        GenreCard("Bachata", "Latin", listOf(Color(0xFF4776E6), Color(0xFF8E54E9))),
-        GenreCard("Latina", "Latin", listOf(Color(0xFFFF2D87), Color(0xFF7A2FFF))),
-        GenreCard("Tendencias", "", listOf(Color(0xFF36D1DC), Color(0xFF5B86E5)))
-    )
+    val genres = com.lumi.music.ui.GENRES
 
     init {
         loadDiscovery()
@@ -201,6 +187,16 @@ class SearchViewModel(private val repository: com.lumi.music.data.MusicRepositor
         }
     }
 
+    fun searchNow(value: String) {
+        if (value.isBlank()) return
+        searchJob?.cancel()
+        query = value
+        viewModelScope.launch {
+            repository.saveSearchQuery(value)
+            runSearch(value)
+        }
+    }
+
     fun clearSearch() {
         searchJob?.cancel()
         query = ""
@@ -223,10 +219,17 @@ class SearchViewModel(private val repository: com.lumi.music.data.MusicRepositor
 }
 
 @Composable
-fun SearchScreen(navController: NavHostController, container: AppContainer) {
+fun SearchScreen(
+    navController: NavHostController,
+    container: AppContainer,
+    initialQuery: String? = null
+) {
     val viewModel: SearchViewModel = viewModel(
         factory = viewModelFactory { initializer { SearchViewModel(container.repository) } }
     )
+    androidx.compose.runtime.LaunchedEffect(initialQuery) {
+        if (!initialQuery.isNullOrBlank()) viewModel.searchNow(initialQuery)
+    }
     val recentQueries by viewModel.recentQueries.collectAsStateWithLifecycle()
     val favoriteIds by container.repository.favoritesIds.collectAsStateWithLifecycle(initialValue = emptySet())
     val keyboard = LocalSoftwareKeyboardController.current

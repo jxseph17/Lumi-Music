@@ -472,7 +472,7 @@ fun LibraryScreen(navController: NavHostController, container: AppContainer) {
                             title = "Sin artistas seguidos",
                             message = "Sigue artistas desde el catálogo para verlos aquí y recibir sus novedades.",
                             actionLabel = "Explorar artistas",
-                            onAction = { navController.navigate(Routes.SEARCH) }
+                            onAction = { navController.navigate(Routes.search()) }
                         )
                     }
                 }

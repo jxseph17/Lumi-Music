@@ -351,7 +351,7 @@ fun NowPlayingScreen(navController: NavHostController, container: AppContainer) 
                         )
                         Spacer(Modifier.height(16.dp))
                         com.lumi.music.ui.components.GradientButton("Explorar música") {
-                            navController.navigate(Routes.SEARCH)
+                            navController.navigate(Routes.search())
                         }
                     }
                 }

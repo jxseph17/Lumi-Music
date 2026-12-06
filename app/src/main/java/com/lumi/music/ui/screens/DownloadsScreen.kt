@@ -103,7 +103,7 @@ fun DownloadsScreen(navController: NavHostController, container: AppContainer) {
                     title = "Sin descargas",
                     message = "Descarga una canción desde el reproductor o desde el menú de cualquier canción del catálogo.",
                     actionLabel = "Explorar música",
-                    onAction = { navController.navigate(com.lumi.music.ui.Routes.SEARCH) }
+                    onAction = { navController.navigate(com.lumi.music.ui.Routes.search()) }
                 )
             }
         }
